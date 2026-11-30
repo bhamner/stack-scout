@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use DateTimeImmutable;
+use StackScout\Engine\CheckResult;
+use StackScout\Engine\Completeness;
+use StackScout\Engine\Coverage;
+use StackScout\Engine\Diagnostic;
+use StackScout\Engine\Scope;
+use StackScout\Findings\Category;
+use StackScout\Findings\Evidence;
+use StackScout\Findings\Finding;
+use StackScout\Findings\Remediation;
+use StackScout\Findings\ReportState;
+use StackScout\Findings\Resource;
+use StackScout\Findings\ResourceType;
+use StackScout\Findings\Severity;
+use StackScout\Findings\Source;
+
+final class SampleFinding
+{
+    public static function make(
+        string $checkId = 'security.composer',
+        string $rule = 'EXAMPLE-001',
+        string $version = '1.2.0',
+        Severity $severity = Severity::Critical,
+        ?string $sourceSeverity = null,
+    ): Finding {
+        $resource = new Resource(ResourceType::Package, 'example/http-client', 'composer', $version, true, false);
+
+        return new Finding(
+            Finding::identity($checkId, $rule, $resource->name, $resource->version),
+            $checkId,
+            Category::Vulnerability,
+            $severity,
+            $resource,
+            'Example vulnerable dependency',
+            new Evidence($rule, [], $sourceSeverity),
+            new Source('example-source'),
+            new Remediation('Review the affected range; use a verified fixed release.', ['1.2.3'], '1.2.3'),
+            new DateTimeImmutable('2026-01-01T12:00:00Z'),
+            new DateTimeImmutable('2026-01-01T12:00:00Z'),
+            null,
+            ReportState::Fresh,
+        );
+    }
+
+    public static function completeWith(Finding $finding): CheckResult
+    {
+        return new CheckResult(
+            Completeness::Complete,
+            [$finding],
+            new Coverage(Scope::All, true, true),
+            [],
+            new Source('synthetic'),
+        );
+    }
+
+    public static function partialWithoutFindings(): CheckResult
+    {
+        return new CheckResult(
+            Completeness::Partial,
+            [],
+            new Coverage(Scope::All, true, false),
+            [new Diagnostic('source_unavailable', 'The synthetic source did not respond.')],
+            new Source('synthetic'),
+        );
+    }
+}

@@ -10,13 +10,15 @@ The milestones are ordered implementation gates, not commitments to a fixed rele
 
 **Goal:** Start from an empty private repository with a clean, installable CLI skeleton.
 
-- [ ] Inspect repository state; preserve the specification files and any existing work.
-- [ ] Initialize Composer package `bhamner/stack-scout` with PSR-4 autoload, PHP 8.3+ and executable `bin/stack-scout`.
-- [ ] Verify compatible Symfony Console, Pest, PHPStan and Pint constraints; add other libraries only as needed.
-- [ ] Set up strict typing, command application wiring, version/help, README and gitignore.
-- [ ] Configure Composer scripts `test`, `analyse`, `lint`, `check`.
-- [ ] Create a small offline smoke/feature test for executable behavior.
-- [ ] Add GitHub Actions to install dependencies, validate Composer metadata, run tests, static analysis and style checks on minimum plus another compatible supported PHP version.
+**Status:** Approved.
+
+- [x] Inspect repository state; preserve the specification files and any existing work.
+- [x] Initialize Composer package `bhamner/stack-scout` with PSR-4 autoload, PHP 8.3+ and executable `bin/stack-scout`.
+- [x] Verify compatible Symfony Console, Pest, PHPStan and Pint constraints; add other libraries only as needed.
+- [x] Set up strict typing, command application wiring, version/help, README and gitignore.
+- [x] Configure Composer scripts `test`, `analyse`, `lint`, `check`.
+- [x] Create a small offline smoke/feature test for executable behavior.
+- [x] Add GitHub Actions to install dependencies, validate Composer metadata, run tests, static analysis and style checks on minimum plus another compatible supported PHP version.
 
 **Acceptance gate**
 
