@@ -1,0 +1,16 @@
+/vendor/
+/reference/
+/composer.phar
+/.stack-scout/
+/.phpunit.cache/
+.phpunit.result.cache
+/.phpstan/
+/.phpstan.cache
+/coverage/
+/.idea/
+/.vscode/
+/.DS_Store
+*.log
+.env
+.env.*
+!.env.example

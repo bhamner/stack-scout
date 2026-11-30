@@ -1,0 +1,186 @@
+# Stack Scout — MVP development roadmap
+
+**Target:** v0.1.0 local CLI  
+**Approach:** test-driven, small vertical slices; ship only working features  
+**Dependencies:** [PRODUCT.md](PRODUCT.md) and [ARCHITECTURE.md](ARCHITECTURE.md)
+
+The milestones are ordered implementation gates, not commitments to a fixed release date. A reasonable initial planning window is 4–8 weeks of part-time development plus real-world validation, subject to provider data availability. Do not build hosting, a dashboard or an MCP server during the MVP.
+
+## Milestone 0 — Bootstrap the project
+
+**Goal:** Start from an empty private repository with a clean, installable CLI skeleton.
+
+- [ ] Inspect repository state; preserve the specification files and any existing work.
+- [ ] Initialize Composer package `bhamner/stack-scout` with PSR-4 autoload, PHP 8.3+ and executable `bin/stack-scout`.
+- [ ] Verify compatible Symfony Console, Pest, PHPStan and Pint constraints; add other libraries only as needed.
+- [ ] Set up strict typing, command application wiring, version/help, README and gitignore.
+- [ ] Configure Composer scripts `test`, `analyse`, `lint`, `check`.
+- [ ] Create a small offline smoke/feature test for executable behavior.
+- [ ] Add GitHub Actions to install dependencies, validate Composer metadata, run tests, static analysis and style checks on minimum plus another compatible supported PHP version.
+
+**Acceptance gate**
+
+- Clean install on PHP 8.3 meets selected package constraints.
+- `php bin/stack-scout --help` and `--version` work.
+- Tests, analysis and style checks pass; no required credentials, infrastructure or live requests in tests.
+- No advertised commands that are placeholders posing as working.
+
+## Milestone A — Execution engine and normalized output
+
+**Goal:** Prove the main differentiator with a synthetic provider before external integrations.
+
+- [ ] Validated schema-versioned configuration and `init`. Detect project files; no auto-overwrite.
+- [ ] Domain value objects: CheckDefinition, CheckContext, CheckResult, Finding, CheckRecord, Report and Severity.
+- [ ] Injected clock, provider registry, execution policy and content fingerprints; explicit applicability/coverage.
+- [ ] Filesystem result store with per-check locks, atomic writes, schema validation and stale/partial-result handling.
+- [ ] Implement check, status, force, selection, offline, quiet, JSON and CI policy semantics from the architecture.
+- [ ] Fake/synthetic provider in tests; use independent invocations to prove cache persists.
+- [ ] Standardized report output including unknown severity, incomplete coverage, timestamps and stable IDs.
+- [ ] Test exit-code precedence, malformed config, absent cache, failed providers and path safety.
+
+**Acceptance gate — run these scenarios with fake clock/process/HTTP**
+
+| Scenario | Expected outcome |
+|---|---|
+| First invocation on an applicable check | Provider executes and results are written. |
+| Second invocation with identical config/files before expiry | No provider/network/scanner execution; prior findings returned. |
+| Known critical remains unresolved | Cached result still returns exit 1. |
+| Relevant lock/config file changes before expiry | Fingerprint invalidated and provider runs. |
+| Interval expires exactly | One new refresh is due. |
+| --force | Selected applicable provider runs even when cached or inside cooldown; trust/offline rules remain. |
+| status, including an expired-cache scenario | Reads only; no provider, network or process calls and no cache writes. |
+| Refresh fails, prior result exists | Prior findings preserved and marked stale; incomplete coverage reported. |
+| Partial response omits old critical | Old critical not silently resolved. |
+| Failed fingerprint is checked repeatedly | Short retry cooldown avoids repeated network requests. |
+| Unknown schema/corrupt cache | Diagnostic/cache miss or explicit fatal error; never a clean pass. |
+| Concurrent non-forced check | Refresh performed once for same due check; state remains valid. |
+| Offline | No network-dependent provider or external command starts. |
+| CI incomplete without blocker | Exit 2. |
+| Config error | Exit 3 before provider work. |
+
+Benchmark 10 warm cached checks across separate CLI invocations. Aim for under 500 ms median on the developer's workstation, with zero provider calls; document actual p95 and environment. Optimize only observed bottlenecks.
+
+## Milestone B — Native package security providers
+
+**Goal:** Replace the founder's existing Snyk-page criticals script with reliable structured-source adapters.
+
+### B1. Composer
+
+- [ ] Confirm current supported audit command, output JSON, severity availability, access/terms and exit semantics.
+- [ ] Create fixtures for supported Composer versions and result variants.
+- [ ] Resolve exact lockfile versions and manifest direct/dev scope; exclude PHP/platform pseudo-packages.
+- [ ] Run native read-only audit with plugins and scripts disabled.
+- [ ] Normalize advisories and abandoned packages; distinguish valid findings exits from operational failure.
+- [ ] Preserve unknown severity, source IDs/links and ignore/coverage limitations.
+- [ ] Implement compatible upgrade suggestions only when structured evidence allows a defensible recommendation.
+
+### B2. npm
+
+- [ ] Confirm supported npm version and audit JSON shape, lockfile versions, registry payload and command safety.
+- [ ] Resolve exact versions from supported lockfile (including scoped and multiple installed versions); never use declared range as a concrete version.
+- [ ] Normalize direct/transitive and dev/prod scope; handle missing tool/lock/unsupported workspace explicitly.
+- [ ] Test multiple advisories, nested dependencies, fix recommendations and unsupported or malformed output.
+- [ ] Verify both providers operate without modifying project manifests or lockfiles.
+
+**Acceptance gate**
+
+- Separate Composer-only, npm-only and combined projects work.
+- An authorized project can select direct-only criticals to approximate the existing workflow, or full scope to include transitive dependencies.
+- Fixture coverage includes clean, critical, unknown severity, abandoned, unsupported lockfile, timeout, network failure, malformed JSON, scanner findings exit code, and compatible/incompatible fix candidates.
+- No Snyk login, paid subscription, mandatory third-party service or public HTML scraping.
+- Document differences from Snyk data; compare known advisories on authorized real projects. If the primary adapter cannot establish severity or coverage sufficiently for the critical-only use case, evaluate structured enrichment such as OSV with license/coverage checks. Do not claim parity with Snyk.
+
+## Milestone C — AI model lifecycle
+
+**Goal:** Implement the founder's planned model-deprecation checker as a first-class provider.
+
+- [ ] Define normalized lifecycle entry and injectable source adapter.
+- [ ] Support explicit config declarations for OpenAI public API model IDs.
+- [ ] Verify authoritative source, permitted automated use/redistribution, source reliability, and coverage boundaries. Document exactly what is known and what is not.
+- [ ] Implement robust source retrieval/parsing or compliant snapshot refresh with explicit expiry; test against synthetic/authorized fixtures.
+- [ ] Match exact model IDs and endpoint scope.
+- [ ] Report announcement, retirement deadline/precision and documented replacement where available.
+- [ ] Recompute date-based severity for cached notices without network access.
+- [ ] Test future deadline, imminent deadline, retired model, earliest possible dates, missing notice/unknown scope, missing replacement, source failure and schema drift.
+
+**Acceptance gate**
+
+- Real declared model IDs can be checked against the verified supported upstream without model inference or credentials.
+- Retired/confirmed reached deadline blocks by default; upcoming retirements remain visible at critical-only report threshold.
+- Unknown/incomplete sources never yield falsely healthy results.
+- Source failure preserves last known notices and states the data's age.
+- At least one working live source is mandatory for the public model-monitoring claim. If blocked by access or reliability, disclose limitation and do not claim completed live support.
+- Anthropic and Gemini are subsequent adapters only after the first works reliably; do not rush extra providers into v0.1.
+
+## Milestone D — Bring your own checks
+
+**Goal:** Let a developer replace ad hoc orchestration scripts with the same engine.
+
+- [ ] Implement trusted custom-command adapter using argv, subprocess deadline, bounded output and explicit runtime opt-in.
+- [ ] Document JSON output contract with a tiny example script and sample disabled config.
+- [ ] Validate required fields; centrally normalize findings, ID, freshness and gate policy.
+- [ ] Test nonzero exit, invalid payload, timeout, malicious/escaping paths, no opt-in, offline and cached reuse.
+- [ ] Document that trusted commands can run arbitrary code and must not be invoked from unreviewed repository configuration or untrusted PRs.
+
+**Acceptance gate**
+
+- User adds a supported command without editing the core CLI; findings behave identically to built-in adapters.
+- Provider selection, intervals, file invalidation, severity and quiet/JSON outputs work.
+- No shell expansion or automatic execution of untrusted commands.
+
+## Milestone E — Dogfood and release
+
+**Goal:** Prove usefulness before polishing the public release.
+
+### E1. Personal validation
+
+- [ ] Install via local checkout or Composer path repository; run in at least two authorized representative projects.
+- [ ] Replace at least one existing criticals workflow, including last-run date handling.
+- [ ] Configure a real model used by an authorized personal project and verify lifecycle results with provider documentation.
+- [ ] Integrate a single invocation into Cursor instructions or local test routine; avoid repeated --force.
+- [ ] Run with warm cache, fresh cache, changed lockfile, network outage and CI mode.
+- [ ] Record results in a local validation log: initial setup minutes, time per fresh/warm run, network requests, unexpected alerts, missed known issues, outstanding findings and manual steps saved.
+- [ ] Adjust defaults only with evidence from use.
+
+### E2. Documentation and public release
+
+- [ ] README: purpose, install/use, sample output, current provider coverage, configuration, security/privacy, troubleshooting and CI/Cursor examples.
+- [x] Adopt the MIT license.
+- [ ] Add a contributor guide and a provider example.
+- [ ] Evaluate package naming, legal/third-party notice requirements and source permissions.
+- [ ] Ensure no proprietary work scripts/data, credentials, dependency inventories, personal project paths or caches exist in git history or fixtures.
+- [ ] Confirm composer constraints/bin executable work from a clean checkout and Composer global install.
+- [ ] Run complete automated quality gate; no placeholder providers or stale fixture data represented as live.
+- [ ] Tag v0.1.0, publish to Packagist and introduce to community after owner approves release.
+
+**Release measures (targets, not forecasts):**
+
+| Metric | Initial target |
+|---|---|
+| Required hosting cost | $0 |
+| Warm execution | Under 500 ms median; zero provider calls |
+| Incorrect clean results in known error fixtures | Zero |
+| Personal scripts replaced | At least 1 |
+| Authorized projects used | At least 2 |
+| External testers invited | 5–10 |
+| Recurring use | Collect actual usage feedback, no imposed growth claims |
+
+Do not use downloads or stars alone as success criteria. The most important signal is repeat voluntary usage and whether developers stop maintaining equivalent scripts.
+
+## Beyond MVP — prioritize only after feedback
+
+| Candidate | Trigger to consider |
+|---|---|
+| PHP/Laravel/Node lifecycle | Repeated demand for runtime support checks |
+| Anthropic/Gemini lifecycle | Reliable permitted sources and user demand |
+| Snyk CLI/API adapter | Existing customers request it and access/latency is acceptable |
+| PHPStan/Larastan or SARIF import | Users already run these and want one findings view |
+| Native Laravel checks | Users request specific high-value Enlightn-style checks |
+| MCP interface | A measurable benefit over CLI + JSON in real AI workflows |
+| Parallel providers, monorepos, Windows | User feedback or measured bottlenecks |
+| Hosted continuous monitoring | Repeat external adoption and evidence customers would pay to monitor inactive projects |
+| Redis Streams, dashboard, billing | Separate approved SaaS project only |
+
+## Work discipline
+
+For each task, write or update tests first, implement the smallest meaningful change, run Composer quality scripts, update docs, report failures honestly and commit only if the owner asks. Stop at the milestone gate for owner review before expanding scope. If an architectural change is required, update the specifications with its rationale rather than leaving Cursor to silently invent incompatible behavior.
