@@ -59,6 +59,25 @@ final readonly class Finding
         return $identity;
     }
 
+    public function presented(ReportState $freshness, ?DateTimeImmutable $firstSeenAt = null): self
+    {
+        return new self(
+            $this->id,
+            $this->checkId,
+            $this->category,
+            $this->severity,
+            $this->resource,
+            $this->title,
+            $this->evidence,
+            $this->source,
+            $this->remediation,
+            $firstSeenAt ?? $this->firstSeenAt,
+            $this->observedAt,
+            $this->deadline,
+            $freshness,
+        );
+    }
+
     private function requireText(string $value, string $label): void
     {
         if ($value === '') {

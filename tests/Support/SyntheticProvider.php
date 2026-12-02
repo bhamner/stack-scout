@@ -22,13 +22,29 @@ final class SyntheticProvider implements CheckProvider
         private readonly CheckResult $result,
         private readonly Applicability $applicability,
         private readonly array $inputs = [],
+        private readonly string $revision = 'synthetic-1',
+        private readonly bool $offline = true,
     ) {
+        if ($revision === '') {
+            throw new InvalidArgumentException('Provider revision must not be empty.');
+        }
+
         $this->relativePaths($inputs);
     }
 
     public function id(): string
     {
         return self::ID;
+    }
+
+    public function revision(): string
+    {
+        return $this->revision;
+    }
+
+    public function worksOffline(): bool
+    {
+        return $this->offline;
     }
 
     public function applicability(CheckContext $context): Applicability

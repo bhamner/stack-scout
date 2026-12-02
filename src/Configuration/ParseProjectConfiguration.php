@@ -187,7 +187,7 @@ final class ParseProjectConfiguration
         }
 
         try {
-            return Duration::parse($value);
+            return Duration::parse($value, Duration::MAX_TIMEOUT_SECONDS);
         } catch (InvalidArgumentException $exception) {
             throw new InvalidConfiguration($path.': '.$exception->getMessage(), previous: $exception);
         }

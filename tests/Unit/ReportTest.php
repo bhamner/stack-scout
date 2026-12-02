@@ -28,7 +28,7 @@ it('sorts checks and findings by id and retains unknown severity', function () {
         ],
         [$unknown, $critical],
         new ReportSummary(2, 1, 1, 0, 1),
-        new PolicyResult('critical', IncompleteHandling::Warn, 1),
+        new PolicyResult('critical', IncompleteHandling::Warn, 1, Severity::Critical),
     );
 
     expect(array_map(fn ($check) => $check->id, $report->checks))->toBe(['a.check', 'b.check'])

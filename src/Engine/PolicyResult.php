@@ -6,6 +6,7 @@ namespace StackScout\Engine;
 
 use InvalidArgumentException;
 use StackScout\Configuration\IncompleteHandling;
+use StackScout\Findings\Severity;
 
 final readonly class PolicyResult
 {
@@ -13,6 +14,7 @@ final readonly class PolicyResult
         public string $failOn,
         public IncompleteHandling $incomplete,
         public int $exitCode,
+        public Severity $reportOn,
     ) {
         if (! in_array($failOn, ['none', 'info', 'low', 'medium', 'high', 'critical'], true)) {
             throw new InvalidArgumentException('Failure threshold is invalid.');

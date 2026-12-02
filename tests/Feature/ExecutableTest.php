@@ -38,16 +38,13 @@ function runStackScout(string ...$arguments): array
     ];
 }
 
-it('prints help without advertising health-check commands', function () {
+it('prints help for the available commands', function () {
     $result = runStackScout('--no-ansi', '--help');
 
     expect($result['exit'])->toBe(0)
         ->and($result['stderr'])->toBe('')
         ->and($result['stdout'])->toContain('Usage:')
-        ->and($result['stdout'])->toContain('--help')
-        ->and($result['stdout'])->not->toContain('init')
-        ->and($result['stdout'])->not->toContain('check')
-        ->and($result['stdout'])->not->toContain('status');
+        ->and($result['stdout'])->toContain('--help');
 });
 
 it('identifies itself when invoked without a command', function () {
@@ -57,9 +54,9 @@ it('identifies itself when invoked without a command', function () {
         ->and($result['stderr'])->toBe('')
         ->and($result['stdout'])->toContain('Stack Scout 0.0.1-dev')
         ->and($result['stdout'])->toContain('Available commands')
-        ->and($result['stdout'])->not->toContain('init')
-        ->and($result['stdout'])->not->toContain('check')
-        ->and($result['stdout'])->not->toContain('status');
+        ->and($result['stdout'])->toContain('init')
+        ->and($result['stdout'])->toContain('check')
+        ->and($result['stdout'])->toContain('status');
 });
 
 it('prints the pre-release version', function () {

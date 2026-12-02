@@ -12,6 +12,10 @@ interface CheckProvider
 {
     public function id(): string;
 
+    public function revision(): string;
+
+    public function worksOffline(): bool;
+
     public function applicability(CheckContext $context): Applicability;
 
     /**

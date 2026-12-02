@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace StackScout\Engine;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
 use StackScout\Findings\Finding;
 use StackScout\Findings\Source;
+use StackScout\Findings\UtcInstant;
 
 final readonly class CheckResult
 {
@@ -20,6 +22,7 @@ final readonly class CheckResult
         public Coverage $coverage,
         array $diagnostics,
         public Source $source,
+        ?DateTimeImmutable $retryAfter = null,
     ) {
         if (($completeness === Completeness::Complete) !== $coverage->complete) {
             throw new InvalidArgumentException('Complete coverage is required for a complete result and forbidden otherwise.');
@@ -27,7 +30,10 @@ final readonly class CheckResult
 
         $this->findings = $this->validatedFindings($findings);
         $this->diagnostics = $this->validatedDiagnostics($diagnostics);
+        $this->retryAfter = $retryAfter === null ? null : UtcInstant::normalize($retryAfter);
     }
+
+    public ?DateTimeImmutable $retryAfter;
 
     /**
      * @var list<Finding>

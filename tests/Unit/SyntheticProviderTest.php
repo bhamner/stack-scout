@@ -37,6 +37,8 @@ it('returns a scripted offline result without reading the project', function () 
     try {
         expect($provider->applicability($context)->reason)->toBe('No manifest is present.')
             ->and($provider->inputs($context))->toBe(['composer.json'])
+            ->and($provider->revision())->toBe('synthetic-1')
+            ->and($provider->worksOffline())->toBeTrue()
             ->and($provider->run($context)->findings[0]->severity)->toBe(Severity::Unknown)
             ->and($context->deadline->format(DateTimeImmutable::ATOM))->toBe('2026-01-01T12:00:30+00:00')
             ->and($context->offline)->toBeTrue()

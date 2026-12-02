@@ -31,14 +31,16 @@ The milestones are ordered implementation gates, not commitments to a fixed rele
 
 **Goal:** Prove the main differentiator with a synthetic provider before external integrations.
 
-- [ ] Validated schema-versioned configuration and `init`. Detect project files; no auto-overwrite.
-- [ ] Domain value objects: CheckDefinition, CheckContext, CheckResult, Finding, CheckRecord, Report and Severity.
-- [ ] Injected clock, provider registry, execution policy and content fingerprints; explicit applicability/coverage.
-- [ ] Filesystem result store with per-check locks, atomic writes, schema validation and stale/partial-result handling.
-- [ ] Implement check, status, force, selection, offline, quiet, JSON and CI policy semantics from the architecture.
-- [ ] Fake/synthetic provider in tests; use independent invocations to prove cache persists.
-- [ ] Standardized report output including unknown severity, incomplete coverage, timestamps and stable IDs.
-- [ ] Test exit-code precedence, malformed config, absent cache, failed providers and path safety.
+**Status:** The execution engine is complete. `init`, `check`, and `status` work. Live Composer, npm, and model providers are Milestone B, so a new project has no enabled checks until one of those providers exists.
+
+- [x] Validated schema-versioned configuration and `init`. Detect project files; no auto-overwrite.
+- [x] Domain value objects: CheckDefinition, CheckContext, CheckResult, Finding, CheckRecord, Report and Severity.
+- [x] Injected clock, provider registry, execution policy and content fingerprints; explicit applicability/coverage.
+- [x] Filesystem result store with per-check locks, atomic writes, schema validation and stale/partial-result handling.
+- [x] Implement check, status, force, selection, offline, quiet, JSON and CI policy semantics from the architecture.
+- [x] Fake/synthetic provider in tests; use independent invocations to prove cache persists.
+- [x] Standardized report output including unknown severity, incomplete coverage, timestamps and stable IDs.
+- [x] Test exit-code precedence, malformed config, absent cache, failed providers and path safety.
 
 **Acceptance gate — run these scenarios with fake clock/process/HTTP**
 
@@ -61,6 +63,8 @@ The milestones are ordered implementation gates, not commitments to a fixed rele
 | Config error | Exit 3 before provider work. |
 
 Benchmark 10 warm cached checks across separate CLI invocations. Aim for under 500 ms median on the developer's workstation, with zero provider calls; document actual p95 and environment. Optimize only observed bottlenecks.
+
+Measured on Darwin arm64 with PHP 8.3.9: 11 separate processes, each running 10 warm cached synthetic checks. Median 63 ms, p95 69 ms, zero provider calls. Process startup is included. No cache optimization was required.
 
 ## Milestone B — Native package security providers
 

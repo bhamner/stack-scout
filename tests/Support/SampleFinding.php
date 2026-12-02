@@ -28,6 +28,7 @@ final class SampleFinding
         string $version = '1.2.0',
         Severity $severity = Severity::Critical,
         ?string $sourceSeverity = null,
+        ?DateTimeImmutable $firstSeenAt = null,
     ): Finding {
         $resource = new Resource(ResourceType::Package, 'example/http-client', 'composer', $version, true, false);
 
@@ -41,7 +42,7 @@ final class SampleFinding
             new Evidence($rule, [], $sourceSeverity),
             new Source('example-source'),
             new Remediation('Review the affected range; use a verified fixed release.', ['1.2.3'], '1.2.3'),
-            new DateTimeImmutable('2026-01-01T12:00:00Z'),
+            $firstSeenAt ?? new DateTimeImmutable('2026-01-01T12:00:00Z'),
             new DateTimeImmutable('2026-01-01T12:00:00Z'),
             null,
             ReportState::Fresh,
@@ -55,6 +56,20 @@ final class SampleFinding
             [$finding],
             new Coverage(Scope::All, true, true),
             [],
+            new Source('synthetic'),
+        );
+    }
+
+    /**
+     * @param  list<Finding>  $findings
+     */
+    public static function partialWith(array $findings): CheckResult
+    {
+        return new CheckResult(
+            Completeness::Partial,
+            $findings,
+            new Coverage(Scope::All, true, false),
+            [new Diagnostic('partial_response', 'Coverage is incomplete.')],
             new Source('synthetic'),
         );
     }

@@ -11,7 +11,7 @@ it('reports a development version and no health-check commands', function () {
 
     expect($application->getName())->toBe('Stack Scout')
         ->and($application->getVersion())->toBe('0.0.1-dev')
-        ->and($commands)->not->toContain('init')
-        ->and($commands)->not->toContain('check')
-        ->and($commands)->not->toContain('status');
+        ->and($commands)->toContain('init')
+        ->and($commands)->toContain('check')
+        ->and($commands)->toContain('status');
 });

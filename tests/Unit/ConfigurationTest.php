@@ -39,12 +39,17 @@ YAML;
 it('parses durations, intervals, and relative paths', function () {
     expect(Duration::parse('30s')->seconds)->toBe(30)
         ->and(Duration::parse('24h')->seconds)->toBe(86400)
+        ->and(Duration::parse('366d')->seconds)->toBe(366 * 86400)
+        ->and(Duration::parse('24h', Duration::MAX_TIMEOUT_SECONDS)->seconds)->toBe(86400)
         ->and(Interval::parse('always')->always)->toBeTrue()
         ->and(Interval::parse('manual')->manual)->toBeTrue()
         ->and(Interval::parse('15m')->duration?->seconds)->toBe(900);
 
     expect(fn () => Duration::parse('0s'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => Interval::parse('24'))->toThrow(InvalidArgumentException::class)
+        ->and(fn () => Duration::parse('367d'))->toThrow(InvalidArgumentException::class, 'too large')
+        ->and(fn () => Duration::parse('999999999999999999999s'))->toThrow(InvalidArgumentException::class, 'too large')
+        ->and(fn () => Duration::parse('25h', Duration::MAX_TIMEOUT_SECONDS))->toThrow(InvalidArgumentException::class, 'too large')
         ->and(fn () => RelativePath::parse('../secrets'))->toThrow(InvalidArgumentException::class)
         ->and(fn () => RelativePath::parse('/etc/passwd'))->toThrow(InvalidArgumentException::class);
 });
@@ -74,6 +79,8 @@ it('rejects malformed configuration', function (string $yaml, string $message) {
     'custom tag' => ["version: 1\nfoo: !custom bar\n", 'Tags support is not enabled'],
     'enabled string' => [str_replace('enabled: true', 'enabled: yes', validConfiguration()), 'boolean'],
     'bad interval' => [str_replace('interval: 24h', 'interval: 0s', validConfiguration()), 'Duration'],
+    'huge interval' => [str_replace('interval: 24h', 'interval: 367d', validConfiguration()), 'too large'],
+    'huge timeout' => [str_replace('timeout: 30s', 'timeout: 25h', validConfiguration()), 'too large'],
     'escaped path' => [str_replace('composer.json', '../composer.json', validConfiguration()), 'project-relative'],
     'secret option' => [str_replace('scope: direct', "scope: direct\n      token: hidden", validConfiguration()), 'secrets'],
     'unknown severity' => [str_replace('report_on: critical', 'report_on: unknown', validConfiguration()), 'report_on'],

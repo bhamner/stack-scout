@@ -1,6 +1,6 @@
 {
     "name": "bhamner/stack-scout",
-    "description": "Local-first application health check CLI. Health checks are not implemented yet.",
+    "description": "Local-first application health check CLI. Live providers are not implemented yet.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://github.com/bhamner/stack-scout",

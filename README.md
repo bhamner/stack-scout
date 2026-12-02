@@ -2,7 +2,9 @@
 
 Stack Scout is a local-first application health check CLI. It is meant to run the checks that are due and report a concise, actionable result, without a Laravel application, database, account, or hosted service.
 
-Health checks do not run yet. Milestone 0 is complete: the executable prints help and its version. Milestone A has started with the domain model, configuration validation, and an offline synthetic provider used by tests. `init`, `check`, and `status` are not available yet. Do not treat a successful `--help` or `--version` run as a health result.
+`init` writes `stack-scout.yaml` without enabling a provider that is not implemented. `check` runs the due checks and `status` reads the cache. This build has no Composer, npm, or model provider, so an initialized project reports that no checks are configured. A successful run is not a vulnerability scan.
+
+Add `.stack-scout/` to `.gitignore`. `init` prints that reminder and does not edit the ignore file for you.
 
 The package is not published on Packagist.
 
@@ -30,6 +32,9 @@ Development dependencies:
 composer install
 php bin/stack-scout --help
 php bin/stack-scout --version
+php bin/stack-scout init --project=/path/to/project
+php bin/stack-scout check --project=/path/to/project
+php bin/stack-scout status --project=/path/to/project
 composer test
 composer analyse
 composer lint
@@ -40,7 +45,7 @@ composer check
 
 ## Status
 
-Milestone 0 is complete. The current Milestone A slice validates configuration and defines normalized results. There is no execution engine, result store, or live provider. The synthetic provider exists for tests and is not a scanner.
+Milestone 0 and the Milestone A execution engine are complete. Results are stored under `.stack-scout/`. The synthetic provider exists for tests and is not a scanner. Live package and model providers are the next milestone.
 
 ## Documents
 
