@@ -138,6 +138,7 @@ final class CheckRecordDocument
                 'source_severity' => $finding->evidence->sourceSeverity,
                 'score' => $finding->evidence->score,
                 'vector' => $finding->evidence->vector,
+                'affected_versions' => $finding->evidence->affectedVersions,
             ],
             'source' => [
                 'name' => $finding->source->name,
@@ -307,7 +308,7 @@ final class CheckRecordDocument
     private function readEvidence(mixed $value): Evidence
     {
         $evidence = $this->map($value, 'evidence');
-        $this->rejectUnknown($evidence, ['advisory_id', 'aliases', 'source_severity', 'score', 'vector'], 'evidence');
+        $this->rejectUnknown($evidence, ['advisory_id', 'aliases', 'source_severity', 'score', 'vector', 'affected_versions'], 'evidence');
         $this->requireKeys($evidence, ['advisory_id', 'aliases', 'source_severity', 'score', 'vector'], 'evidence');
 
         return new Evidence(
@@ -316,6 +317,7 @@ final class CheckRecordDocument
             $this->optionalText($evidence['source_severity'], 'evidence.source_severity'),
             $this->optionalText($evidence['score'], 'evidence.score'),
             $this->optionalText($evidence['vector'], 'evidence.vector'),
+            array_key_exists('affected_versions', $evidence) ? $this->optionalText($evidence['affected_versions'], 'evidence.affected_versions') : null,
         );
     }
 

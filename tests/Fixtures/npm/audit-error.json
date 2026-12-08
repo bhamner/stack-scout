@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "ENOAUDIT",
+    "summary": "This registry does not support audit."
+  }
+}

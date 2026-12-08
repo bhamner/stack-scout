@@ -1,11 +1,12 @@
 {
     "name": "bhamner/stack-scout",
-    "description": "Local-first application health check CLI. Live providers are not implemented yet.",
+    "description": "Local-first application health check CLI. Composer and npm audit providers report locked dependency advisories.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://github.com/bhamner/stack-scout",
     "require": {
         "php": ">=8.3",
+        "composer/semver": "^3.4",
         "symfony/console": "^7.4",
         "symfony/yaml": "^7.4"
     },

@@ -31,7 +31,7 @@ The milestones are ordered implementation gates, not commitments to a fixed rele
 
 **Goal:** Prove the main differentiator with a synthetic provider before external integrations.
 
-**Status:** The execution engine is complete. `init`, `check`, and `status` work. Live Composer, npm, and model providers are Milestone B, so a new project has no enabled checks until one of those providers exists.
+**Status:** The execution engine is complete. `init`, `check`, and `status` work. `init` enables the Composer audit provider when a Composer manifest is present and the npm audit provider when an npm manifest is present. Model providers are not implemented.
 
 - [x] Validated schema-versioned configuration and `init`. Detect project files; no auto-overwrite.
 - [x] Domain value objects: CheckDefinition, CheckContext, CheckResult, Finding, CheckRecord, Report and Severity.
@@ -72,21 +72,25 @@ Measured on Darwin arm64 with PHP 8.3.9: 11 separate processes, each running 10 
 
 ### B1. Composer
 
-- [ ] Confirm current supported audit command, output JSON, severity availability, access/terms and exit semantics.
-- [ ] Create fixtures for supported Composer versions and result variants.
-- [ ] Resolve exact lockfile versions and manifest direct/dev scope; exclude PHP/platform pseudo-packages.
-- [ ] Run native read-only audit with plugins and scripts disabled.
-- [ ] Normalize advisories and abandoned packages; distinguish valid findings exits from operational failure.
-- [ ] Preserve unknown severity, source IDs/links and ignore/coverage limitations.
-- [ ] Implement compatible upgrade suggestions only when structured evidence allows a defensible recommendation.
+Confirmed against Composer 2.4.0 and Composer 2.11.3. The audit command is `composer --no-interaction --no-plugins --no-scripts --no-ansi audit --locked --format=json`, with `--no-dev` when development dependencies are excluded. Composer 2.4 JSON contains `advisories` and uses the affected-package count as the exit code. Composer 2.11 JSON adds `abandoned`, `ignored-advisories`, and `unreachable-repositories`, and uses exit `1` for findings and failing audit policy. A usable `advisories` document is a completed scan. Missing JSON, a disabled audit policy, or an unreachable advisory source is not a clean result. Direct-only filtering uses `composer.json` so older Composer releases do not need `--direct`.
+
+- [x] Confirm current supported audit command, output JSON, severity availability, access/terms and exit semantics.
+- [x] Create fixtures for supported Composer versions and result variants.
+- [x] Resolve exact lockfile versions and manifest direct/dev scope; exclude PHP/platform pseudo-packages.
+- [x] Run native read-only audit with plugins and scripts disabled.
+- [x] Normalize advisories and abandoned packages; distinguish valid findings exits from operational failure.
+- [x] Preserve unknown severity, source IDs/links and ignore/coverage limitations.
+- [x] Implement compatible upgrade suggestions only when structured evidence allows a defensible recommendation.
 
 ### B2. npm
 
-- [ ] Confirm supported npm version and audit JSON shape, lockfile versions, registry payload and command safety.
-- [ ] Resolve exact versions from supported lockfile (including scoped and multiple installed versions); never use declared range as a concrete version.
-- [ ] Normalize direct/transitive and dev/prod scope; handle missing tool/lock/unsupported workspace explicitly.
-- [ ] Test multiple advisories, nested dependencies, fix recommendations and unsupported or malformed output.
-- [ ] Verify both providers operate without modifying project manifests or lockfiles.
+Confirmed against npm 10.9.9. The audit command is `npm --ignore-scripts audit --json --package-lock-only`, with `--omit=dev` when development dependencies are excluded. npm audit report version 2 is the supported JSON shape. Lockfile versions 2 and 3 are supported, including `npm-shrinkwrap.json` when it is present. npm sends locked package names and versions to the configured registry. A non-zero exit with an `auditReportVersion` 2 document is a completed scan. Missing JSON, an unsupported report or lockfile version, a network failure, or a registry that does not return advisories is not a clean result. Direct-only filtering and development-dependency exclusion use the lockfile, so the report does not depend on `node_modules`.
+
+- [x] Confirm supported npm version and audit JSON shape, lockfile versions, registry payload and command safety.
+- [x] Resolve exact versions from supported lockfile (including scoped and multiple installed versions); never use declared range as a concrete version.
+- [x] Normalize direct/transitive and dev/prod scope; handle missing tool/lock/unsupported workspace explicitly.
+- [x] Test multiple advisories, nested dependencies, fix recommendations and unsupported or malformed output.
+- [x] Verify both providers operate without modifying project manifests or lockfiles.
 
 **Acceptance gate**
 

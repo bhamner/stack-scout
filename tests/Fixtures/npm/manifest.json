@@ -1,0 +1,10 @@
+{
+  "name": "example-app",
+  "dependencies": {
+    "example-http": "^1.0.0",
+    "example-logger": "^2.0.0"
+  },
+  "devDependencies": {
+    "example-tool": "^3.0.0"
+  }
+}

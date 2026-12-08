@@ -1,0 +1,7 @@
+{
+  "packages": {
+    "example/http-client": {
+      "version": "1.2.0"
+    }
+  }
+}

@@ -1,0 +1,113 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "@example/scoped": {
+      "name": "@example/scoped",
+      "severity": "critical",
+      "isDirect": false,
+      "via": [
+        {
+          "source": "GHSA-example-scope",
+          "name": "@example/scoped",
+          "dependency": "@example/scoped",
+          "title": "Scoped package path traversal",
+          "url": "https://github.com/advisories/GHSA-example-scope",
+          "severity": "critical",
+          "range": "<4.0.1"
+        }
+      ],
+      "effects": [],
+      "range": "<4.0.1",
+      "nodes": ["node_modules/example-logger/node_modules/@example/scoped"],
+      "fixAvailable": false
+    },
+    "example-http": {
+      "name": "example-http",
+      "severity": "critical",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1001,
+          "name": "example-http",
+          "dependency": "example-http",
+          "title": "Critical request smuggling",
+          "url": "https://github.com/advisories/GHSA-example-http",
+          "severity": "critical",
+          "cves": ["CVE-2024-0001"],
+          "cvss": {
+            "score": 9.8,
+            "vectorString": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+          },
+          "range": ">=1.0.0 <1.2.3"
+        },
+        {
+          "source": 1001,
+          "name": "example-http",
+          "dependency": "example-http",
+          "title": "Critical request smuggling",
+          "url": "https://github.com/advisories/GHSA-example-http",
+          "severity": "critical",
+          "cves": ["CVE-2024-0001"],
+          "range": ">=1.0.0 <1.2.3"
+        },
+        {
+          "source": 1003,
+          "name": "example-http",
+          "dependency": "example-http",
+          "title": "Moderate header leak",
+          "url": "https://github.com/advisories/GHSA-example-header",
+          "severity": "moderate",
+          "range": "<1.2.4"
+        },
+        "example-logger"
+      ],
+      "effects": [],
+      "range": "<1.2.4",
+      "nodes": ["node_modules/example-http"],
+      "fixAvailable": false
+    },
+    "example-logger": {
+      "name": "example-logger",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1002,
+          "name": "example-logger",
+          "dependency": "example-logger",
+          "title": "Logger prototype pollution",
+          "url": "https://github.com/advisories/GHSA-example-logger",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ],
+      "effects": [],
+      "range": "<2.0.0",
+      "nodes": [
+        "node_modules/example-http/node_modules/example-logger",
+        "node_modules/example-logger"
+      ],
+      "fixAvailable": false
+    },
+    "example-tool": {
+      "name": "example-tool",
+      "severity": "low",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1005,
+          "name": "example-tool",
+          "dependency": "example-tool",
+          "title": "Low development tooling leak",
+          "url": "https://github.com/advisories/GHSA-example-tool",
+          "severity": "low",
+          "range": "<3.2.0"
+        }
+      ],
+      "effects": [],
+      "range": "<3.2.0",
+      "nodes": ["node_modules/example-tool"],
+      "fixAvailable": true
+    }
+  }
+}

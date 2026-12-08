@@ -1,0 +1,41 @@
+{
+  "name": "example-app",
+  "lockfileVersion": 3,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "example-app",
+      "dependencies": {
+        "example-http": "^1.0.0",
+        "example-logger": "^2.0.0"
+      },
+      "devDependencies": {
+        "example-tool": "^3.0.0"
+      }
+    },
+    "node_modules/example-http": {
+      "version": "1.2.0",
+      "dependencies": {
+        "example-logger": "^1.0.0"
+      }
+    },
+    "node_modules/example-http/node_modules/example-logger": {
+      "version": "1.0.0"
+    },
+    "node_modules/example-logger": {
+      "version": "2.1.0",
+      "dependencies": {
+        "@example/scoped": "^4.0.0"
+      }
+    },
+    "node_modules/example-logger/node_modules/@example/scoped": {
+      "version": "4.0.0",
+      "name": "@example/scoped"
+    },
+    "node_modules/example-tool": {
+      "version": "3.1.0",
+      "dev": true,
+      "deprecated": "example-tool is no longer maintained"
+    }
+  }
+}

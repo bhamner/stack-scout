@@ -32,7 +32,6 @@ it('reports configuration and usage errors before doing any work', function () {
 it('checks an initialized project without enabling an unimplemented provider', function () {
     $root = sys_get_temp_dir().'/stack-scout-'.bin2hex(random_bytes(4));
     mkdir($root);
-    file_put_contents($root.'/composer.json', "{}\n");
 
     try {
         $init = runStackScout('init', '--project='.$root);
@@ -46,7 +45,6 @@ it('checks an initialized project without enabling an unimplemented provider', f
             ->and($status['exit'])->toBe(0)
             ->and(is_dir($root.'/.stack-scout'))->toBeFalse();
     } finally {
-        unlink($root.'/composer.json');
         unlink($root.'/stack-scout.yaml');
         rmdir($root);
     }

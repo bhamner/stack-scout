@@ -1,0 +1,11 @@
+{
+  "require": {
+    "php": "^8.3",
+    "ext-json": "*",
+    "example/http-client": "^1.0"
+  },
+  "require-dev": {
+    "example/legacy": "^0.9",
+    "example/dev-tool": "^3.0"
+  }
+}

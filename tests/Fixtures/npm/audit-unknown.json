@@ -1,0 +1,25 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "example-http": {
+      "name": "example-http",
+      "severity": null,
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1006,
+          "name": "example-http",
+          "dependency": "example-http",
+          "title": "Unspecified parser issue",
+          "url": "https://github.com/advisories/GHSA-example-unknown",
+          "severity": "severe",
+          "range": "<1.2.3"
+        }
+      ],
+      "effects": [],
+      "range": "<1.2.3",
+      "nodes": ["node_modules/example-http"],
+      "fixAvailable": false
+    }
+  }
+}

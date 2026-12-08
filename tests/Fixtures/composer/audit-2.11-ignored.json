@@ -1,0 +1,28 @@
+{
+  "advisories": [],
+  "ignored-advisories": {
+    "example/http-client": [
+      {
+        "advisoryId": "PKSA-example-0003",
+        "packageName": "example/http-client",
+        "affectedVersions": "<1.2.4",
+        "title": "Ignored example advisory",
+        "cve": "CVE-2024-0003",
+        "link": "https://example.com/advisory",
+        "reportedAt": "2024-03-01T00:00:00+00:00",
+        "sources": [
+          {
+            "name": "GitHub",
+            "remoteId": "GHSA-example-0003"
+          }
+        ],
+        "severity": "low",
+        "ignoreReason": "Accepted risk"
+      }
+    ]
+  },
+  "unreachable-repositories": ["https://example.invalid/advisories"],
+  "abandoned": [],
+  "filter": [],
+  "cooldown": []
+}

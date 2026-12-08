@@ -1,0 +1,16 @@
+{
+  "name": "example-app",
+  "lockfileVersion": 2,
+  "requires": true,
+  "packages": {
+    "": {
+      "name": "example-app",
+      "dependencies": {
+        "example-http": "^1.0.0"
+      }
+    },
+    "node_modules/example-http": {
+      "version": "1.2.0"
+    }
+  }
+}

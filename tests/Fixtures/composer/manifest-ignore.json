@@ -1,0 +1,14 @@
+{
+  "require": {
+    "php": "^8.3",
+    "example/http-client": "^1.0"
+  },
+  "require-dev": {
+    "example/legacy": "^0.9"
+  },
+  "config": {
+    "audit": {
+      "ignore": ["CVE-2024-0003"]
+    }
+  }
+}

@@ -17,11 +17,13 @@ final readonly class Evidence
         public ?string $sourceSeverity = null,
         public ?string $score = null,
         public ?string $vector = null,
+        public ?string $affectedVersions = null,
     ) {
         $this->requireOptionalText($advisoryId, 'Advisory id');
         $this->requireOptionalText($sourceSeverity, 'Source severity');
         $this->requireOptionalText($score, 'Score');
         $this->requireOptionalText($vector, 'Vector');
+        $this->requireOptionalText($affectedVersions, 'Affected versions');
         $this->aliases = $this->strings($aliases, 'Alias', 'Aliases');
     }
 

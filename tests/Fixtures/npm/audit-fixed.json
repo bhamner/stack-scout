@@ -1,0 +1,29 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "example-http": {
+      "name": "example-http",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 1001,
+          "name": "example-http",
+          "dependency": "example-http",
+          "title": "Critical request smuggling",
+          "url": "https://github.com/advisories/GHSA-example-http",
+          "severity": "high",
+          "range": ">=1.0.0 <1.2.3"
+        }
+      ],
+      "effects": [],
+      "range": ">=1.0.0 <1.2.3",
+      "nodes": ["node_modules/example-http"],
+      "fixAvailable": {
+        "name": "example-http",
+        "version": "1.2.3",
+        "isSemVerMajor": false
+      }
+    }
+  }
+}

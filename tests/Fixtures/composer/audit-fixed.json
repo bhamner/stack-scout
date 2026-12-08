@@ -1,0 +1,24 @@
+{
+  "advisories": {
+    "example/http-client": [
+      {
+        "advisoryId": "PKSA-example-0001",
+        "packageName": "example/http-client",
+        "affectedVersions": ">=1.0.0,<1.2.3",
+        "title": "Example request smuggling",
+        "cve": "CVE-2024-0001",
+        "link": "https://github.com/advisories/GHSA-example-0001",
+        "reportedAt": "2024-01-01T00:00:00+00:00",
+        "sources": [
+          {
+            "name": "GitHub",
+            "remoteId": "GHSA-example-0001"
+          }
+        ],
+        "severity": "high",
+        "fixedVersions": ["1.2.3", "2.0.0", "1.2.3-beta1"]
+      }
+    ]
+  },
+  "abandoned": []
+}

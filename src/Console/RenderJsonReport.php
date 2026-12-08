@@ -92,6 +92,7 @@ final class RenderJsonReport
                 'source_severity' => $finding->evidence->sourceSeverity,
                 'score' => $finding->evidence->score,
                 'vector' => $finding->evidence->vector,
+                'affected_versions' => $finding->evidence->affectedVersions,
             ],
             'source' => [
                 'name' => $finding->source->name,

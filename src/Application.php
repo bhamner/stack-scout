@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace StackScout;
 
 use InvalidArgumentException;
+use StackScout\Composer\ComposerAuditProvider;
+use StackScout\Composer\ComposerAuditTemplate;
 use StackScout\Configuration\InitializeProject;
 use StackScout\Console\CheckCommand;
 use StackScout\Console\InitCommand;
@@ -12,6 +14,8 @@ use StackScout\Console\StatusCommand;
 use StackScout\Contracts\Clock;
 use StackScout\Engine\ProviderRegistry;
 use StackScout\Engine\SystemClock;
+use StackScout\Npm\NpmAuditProvider;
+use StackScout\Npm\NpmAuditTemplate;
 use Symfony\Component\Console\Application as ConsoleApplication;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\ConsoleOutputInterface;
@@ -23,7 +27,7 @@ final class Application extends ConsoleApplication
     public const VERSION = '0.0.1-dev';
 
     public function __construct(
-        private readonly ProviderRegistry $providers = new ProviderRegistry([]),
+        private readonly ProviderRegistry $providers = new ProviderRegistry([new ComposerAuditProvider, new NpmAuditProvider]),
         private readonly Clock $clock = new SystemClock,
         private readonly int $lockWaitSeconds = 5,
     ) {
@@ -33,7 +37,7 @@ final class Application extends ConsoleApplication
             throw new InvalidArgumentException('Lock wait must not be negative.');
         }
 
-        $this->addCommand(new InitCommand(new InitializeProject($this->providers)));
+        $this->addCommand(new InitCommand(new InitializeProject($this->providers, [new ComposerAuditTemplate, new NpmAuditTemplate])));
         $this->addCommand(new CheckCommand($this->providers, $this->clock, $this->lockWaitSeconds));
         $this->addCommand(new StatusCommand($this->providers, $this->clock, $this->lockWaitSeconds));
     }

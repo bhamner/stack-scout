@@ -1,0 +1,8 @@
+{
+  "require": {
+    "example/http-client": "^1.0"
+  },
+  "config": {
+    "policy": false
+  }
+}
