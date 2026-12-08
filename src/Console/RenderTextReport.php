@@ -13,7 +13,7 @@ use StackScout\Findings\Severity;
 
 final class RenderTextReport
 {
-    public function render(Report $report, bool $quiet): string
+    public function render(Report $report, bool $quiet, bool $verbose = false): string
     {
         $lines = [];
 
@@ -44,7 +44,7 @@ final class RenderTextReport
                 continue;
             }
 
-            $lines[] = $this->check($check);
+            $lines[] = $this->check($check, $verbose);
         }
 
         if ($report->checks !== []) {
@@ -81,7 +81,7 @@ final class RenderTextReport
         return false;
     }
 
-    private function check(ReportedCheck $check): string
+    private function check(ReportedCheck $check, bool $verbose): string
     {
         $line = $check->id.'  '.$check->state->value;
 
@@ -95,6 +95,10 @@ final class RenderTextReport
 
         foreach ($check->diagnostics as $diagnostic) {
             $line .= "\n  ".$diagnostic->code.': '.$diagnostic->message;
+
+            if ($verbose && $diagnostic->verboseDetail !== null) {
+                $line .= "\n    ".$diagnostic->verboseDetail;
+            }
         }
 
         return $line;

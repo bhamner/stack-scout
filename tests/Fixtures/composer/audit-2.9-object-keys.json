@@ -1,0 +1,37 @@
+{
+  "advisories": {
+    "example/http-client": {
+      "0": {
+        "advisoryId": "PKSA-example-object-1",
+        "packageName": "example/http-client",
+        "affectedVersions": "<2.0.0",
+        "title": "Object-key advisory",
+        "cve": null,
+        "link": "https://github.com/advisories/GHSA-example-object-1",
+        "reportedAt": "2024-01-01T00:00:00+00:00",
+        "sources": [
+          {
+            "name": "GitHub",
+            "remoteId": "GHSA-example-object-1"
+          }
+        ]
+      },
+      "2": {
+        "advisoryId": "PKSA-example-object-1",
+        "packageName": "example/http-client",
+        "affectedVersions": "<2.0.0",
+        "title": "Object-key advisory",
+        "cve": null,
+        "link": "https://github.com/advisories/GHSA-example-object-1",
+        "reportedAt": "2024-01-01T00:00:00+00:00",
+        "sources": [
+          {
+            "name": "GitHub",
+            "remoteId": "GHSA-example-object-1"
+          }
+        ]
+      }
+    }
+  },
+  "abandoned": []
+}

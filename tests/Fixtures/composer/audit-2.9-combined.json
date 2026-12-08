@@ -1,0 +1,1509 @@
+{
+    "advisories": {
+        "example/pkg-01": [
+            {
+                "advisoryId": "PKSA-example-0001",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0001",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0001",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0001"
+                    }
+                ],
+                "severity": "critical"
+            },
+            {
+                "advisoryId": "PKSA-example-0001",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0001",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0001",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0001"
+                    }
+                ],
+                "severity": "critical"
+            },
+            {
+                "advisoryId": "PKSA-example-0002",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0002",
+                "cve": "CVE-2024-0002",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0002",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0002"
+                    }
+                ],
+                "severity": "high"
+            },
+            {
+                "advisoryId": "PKSA-example-0002",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0002",
+                "cve": "CVE-2024-0002",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0002",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0002"
+                    }
+                ],
+                "severity": "high"
+            },
+            {
+                "advisoryId": "PKSA-example-0003",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0003",
+                "cve": "CVE-2024-0003",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0003",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0003"
+                    }
+                ],
+                "severity": "high"
+            },
+            {
+                "advisoryId": "PKSA-example-0003",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0003",
+                "cve": "CVE-2024-0003",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0003",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0003"
+                    }
+                ],
+                "severity": "high"
+            },
+            {
+                "advisoryId": "PKSA-example-0004",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0004",
+                "cve": "CVE-2024-0004",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0004",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0004"
+                    }
+                ],
+                "severity": "high"
+            },
+            {
+                "advisoryId": "PKSA-example-0004",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0004",
+                "cve": "CVE-2024-0004",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0004",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0004"
+                    }
+                ],
+                "severity": "high"
+            },
+            {
+                "advisoryId": "PKSA-example-0005",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0005",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0005",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0005"
+                    }
+                ],
+                "severity": "high"
+            },
+            {
+                "advisoryId": "PKSA-example-0005",
+                "packageName": "example/pkg-01",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0005",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0005",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0005"
+                    }
+                ],
+                "severity": "high"
+            }
+        ],
+        "example/pkg-02": {
+            "0": {
+                "advisoryId": "PKSA-example-0006",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0006",
+                "cve": "CVE-2024-0006",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0006",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0006"
+                    }
+                ],
+                "severity": "high"
+            },
+            "1": {
+                "advisoryId": "PKSA-example-0006",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0006",
+                "cve": "CVE-2024-0006",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0006",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0006"
+                    }
+                ],
+                "severity": "high"
+            },
+            "2": {
+                "advisoryId": "PKSA-example-0007",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0007",
+                "cve": "CVE-2024-0007",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0007",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0007"
+                    }
+                ],
+                "severity": "high"
+            },
+            "3": {
+                "advisoryId": "PKSA-example-0007",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0007",
+                "cve": "CVE-2024-0007",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0007",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0007"
+                    }
+                ],
+                "severity": "high"
+            },
+            "4": {
+                "advisoryId": "PKSA-example-0008",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0008",
+                "cve": "CVE-2024-0008",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0008",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0008"
+                    }
+                ],
+                "severity": "high"
+            },
+            "5": {
+                "advisoryId": "PKSA-example-0008",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0008",
+                "cve": "CVE-2024-0008",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0008",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0008"
+                    }
+                ],
+                "severity": "high"
+            },
+            "6": {
+                "advisoryId": "PKSA-example-0009",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0009",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0009",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0009"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "7": {
+                "advisoryId": "PKSA-example-0009",
+                "packageName": "example/pkg-02",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0009",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0009",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0009"
+                    }
+                ],
+                "severity": "medium"
+            }
+        },
+        "example/pkg-03": [
+            {
+                "advisoryId": "PKSA-example-0010",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0010",
+                "cve": "CVE-2024-0010",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0010",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0010"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0010",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0010",
+                "cve": "CVE-2024-0010",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0010",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0010"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0011",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0011",
+                "cve": "CVE-2024-0011",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0011",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0011"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0011",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0011",
+                "cve": "CVE-2024-0011",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0011",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0011"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0012",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0012",
+                "cve": "CVE-2024-0012",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0012",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0012"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0012",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0012",
+                "cve": "CVE-2024-0012",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0012",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0012"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0013",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0013",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0013",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0013"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0013",
+                "packageName": "example/pkg-03",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0013",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0013",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0013"
+                    }
+                ],
+                "severity": "medium"
+            }
+        ],
+        "example/pkg-04": [
+            {
+                "advisoryId": "PKSA-example-0014",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0014",
+                "cve": "CVE-2024-0014",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0014",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0014"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0014",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0014",
+                "cve": "CVE-2024-0014",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0014",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0014"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0015",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0015",
+                "cve": "CVE-2024-0015",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0015",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0015"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0015",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0015",
+                "cve": "CVE-2024-0015",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0015",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0015"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0016",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0016",
+                "cve": "CVE-2024-0016",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0016",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0016"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0016",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0016",
+                "cve": "CVE-2024-0016",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0016",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0016"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0017",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0017",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0017",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0017"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0017",
+                "packageName": "example/pkg-04",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0017",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0017",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0017"
+                    }
+                ],
+                "severity": "medium"
+            }
+        ],
+        "example/pkg-05": {
+            "0": {
+                "advisoryId": "PKSA-example-0018",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0018",
+                "cve": "CVE-2024-0018",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0018",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0018"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "1": {
+                "advisoryId": "PKSA-example-0018",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0018",
+                "cve": "CVE-2024-0018",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0018",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0018"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "2": {
+                "advisoryId": "PKSA-example-0019",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0019",
+                "cve": "CVE-2024-0019",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0019",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0019"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "3": {
+                "advisoryId": "PKSA-example-0019",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0019",
+                "cve": "CVE-2024-0019",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0019",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0019"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "4": {
+                "advisoryId": "PKSA-example-0020",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0020",
+                "cve": "CVE-2024-0020",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0020",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0020"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "5": {
+                "advisoryId": "PKSA-example-0020",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0020",
+                "cve": "CVE-2024-0020",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0020",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0020"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "6": {
+                "advisoryId": "PKSA-example-0021",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0021",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0021",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0021"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "7": {
+                "advisoryId": "PKSA-example-0021",
+                "packageName": "example/pkg-05",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0021",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0021",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0021"
+                    }
+                ],
+                "severity": "medium"
+            }
+        },
+        "example/pkg-06": [
+            {
+                "advisoryId": "PKSA-example-0022",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0022",
+                "cve": "CVE-2024-0022",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0022",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0022"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0022",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0022",
+                "cve": "CVE-2024-0022",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0022",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0022"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0023",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0023",
+                "cve": "CVE-2024-0023",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0023",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0023"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0023",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0023",
+                "cve": "CVE-2024-0023",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0023",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0023"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0024",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0024",
+                "cve": "CVE-2024-0024",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0024",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0024"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0024",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0024",
+                "cve": "CVE-2024-0024",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0024",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0024"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0025",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0025",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0025",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0025"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0025",
+                "packageName": "example/pkg-06",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0025",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0025",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0025"
+                    }
+                ],
+                "severity": "medium"
+            }
+        ],
+        "example/pkg-07": [
+            {
+                "advisoryId": "PKSA-example-0026",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0026",
+                "cve": "CVE-2024-0026",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0026",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0026"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0026",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0026",
+                "cve": "CVE-2024-0026",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0026",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0026"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0027",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0027",
+                "cve": "CVE-2024-0027",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0027",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0027"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0027",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0027",
+                "cve": "CVE-2024-0027",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0027",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0027"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0028",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0028",
+                "cve": "CVE-2024-0028",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0028",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0028"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0028",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0028",
+                "cve": "CVE-2024-0028",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0028",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0028"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0029",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0029",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0029",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0029"
+                    }
+                ],
+                "severity": "medium"
+            },
+            {
+                "advisoryId": "PKSA-example-0029",
+                "packageName": "example/pkg-07",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0029",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0029",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0029"
+                    }
+                ],
+                "severity": "medium"
+            }
+        ],
+        "example/pkg-08": {
+            "0": {
+                "advisoryId": "PKSA-example-0030",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0030",
+                "cve": "CVE-2024-0030",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0030",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0030"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "1": {
+                "advisoryId": "PKSA-example-0030",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0030",
+                "cve": "CVE-2024-0030",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0030",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0030"
+                    }
+                ],
+                "severity": "medium"
+            },
+            "2": {
+                "advisoryId": "PKSA-example-0031",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0031",
+                "cve": "CVE-2024-0031",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0031",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0031"
+                    }
+                ],
+                "severity": "low"
+            },
+            "3": {
+                "advisoryId": "PKSA-example-0031",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0031",
+                "cve": "CVE-2024-0031",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0031",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0031"
+                    }
+                ],
+                "severity": "low"
+            },
+            "4": {
+                "advisoryId": "PKSA-example-0032",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0032",
+                "cve": "CVE-2024-0032",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0032",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0032"
+                    }
+                ],
+                "severity": "low"
+            },
+            "5": {
+                "advisoryId": "PKSA-example-0032",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0032",
+                "cve": "CVE-2024-0032",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0032",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0032"
+                    }
+                ],
+                "severity": "low"
+            },
+            "6": {
+                "advisoryId": "PKSA-example-0033",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0033",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0033",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0033"
+                    }
+                ],
+                "severity": "low"
+            },
+            "7": {
+                "advisoryId": "PKSA-example-0033",
+                "packageName": "example/pkg-08",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0033",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0033",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0033"
+                    }
+                ],
+                "severity": "low"
+            }
+        },
+        "example/pkg-09": [
+            {
+                "advisoryId": "PKSA-example-0034",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0034",
+                "cve": "CVE-2024-0034",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0034",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0034"
+                    }
+                ],
+                "severity": "low"
+            },
+            {
+                "advisoryId": "PKSA-example-0034",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0034",
+                "cve": "CVE-2024-0034",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0034",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0034"
+                    }
+                ],
+                "severity": "low"
+            },
+            {
+                "advisoryId": "PKSA-example-0035",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0035",
+                "cve": "CVE-2024-0035",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0035",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0035"
+                    }
+                ],
+                "severity": "low"
+            },
+            {
+                "advisoryId": "PKSA-example-0035",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0035",
+                "cve": "CVE-2024-0035",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0035",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0035"
+                    }
+                ],
+                "severity": "low"
+            },
+            {
+                "advisoryId": "PKSA-example-0036",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0036",
+                "cve": "CVE-2024-0036",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0036",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0036"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0036",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0036",
+                "cve": "CVE-2024-0036",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0036",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0036"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0037",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0037",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0037",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0037"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0037",
+                "packageName": "example/pkg-09",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0037",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0037",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0037"
+                    }
+                ]
+            }
+        ],
+        "example/pkg-10": [
+            {
+                "advisoryId": "PKSA-example-0038",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0038",
+                "cve": "CVE-2024-0038",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0038",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0038"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0038",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0038",
+                "cve": "CVE-2024-0038",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0038",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0038"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0039",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0039",
+                "cve": "CVE-2024-0039",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0039",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0039"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0039",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0039",
+                "cve": "CVE-2024-0039",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0039",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0039"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0040",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0040",
+                "cve": "CVE-2024-0040",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0040",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0040"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0040",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0040",
+                "cve": "CVE-2024-0040",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0040",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0040"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0041",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0041",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0041",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0041"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0041",
+                "packageName": "example/pkg-10",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0041",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0041",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0041"
+                    }
+                ]
+            }
+        ],
+        "example/pkg-11": {
+            "0": {
+                "advisoryId": "PKSA-example-0042",
+                "packageName": "example/pkg-11",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0042",
+                "cve": "CVE-2024-0042",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0042",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0042"
+                    }
+                ]
+            },
+            "1": {
+                "advisoryId": "PKSA-example-0042",
+                "packageName": "example/pkg-11",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0042",
+                "cve": "CVE-2024-0042",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0042",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0042"
+                    }
+                ]
+            },
+            "2": {
+                "advisoryId": "PKSA-example-0043",
+                "packageName": "example/pkg-11",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0043",
+                "cve": "CVE-2024-0043",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0043",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0043"
+                    }
+                ]
+            },
+            "3": {
+                "advisoryId": "PKSA-example-0043",
+                "packageName": "example/pkg-11",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0043",
+                "cve": "CVE-2024-0043",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0043",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0043"
+                    }
+                ]
+            },
+            "4": {
+                "advisoryId": "PKSA-example-0044",
+                "packageName": "example/pkg-11",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0044",
+                "cve": "CVE-2024-0044",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0044",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0044"
+                    }
+                ]
+            },
+            "5": {
+                "advisoryId": "PKSA-example-0044",
+                "packageName": "example/pkg-11",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0044",
+                "cve": "CVE-2024-0044",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0044",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0044"
+                    }
+                ]
+            }
+        },
+        "example/pkg-12": [
+            {
+                "advisoryId": "PKSA-example-0045",
+                "packageName": "example/pkg-12",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0045",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0045",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0045"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0045",
+                "packageName": "example/pkg-12",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0045",
+                "cve": null,
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0045",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0045"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0046",
+                "packageName": "example/pkg-12",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0046",
+                "cve": "CVE-2024-0046",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0046",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0046"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0046",
+                "packageName": "example/pkg-12",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0046",
+                "cve": "CVE-2024-0046",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0046",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0046"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0047",
+                "packageName": "example/pkg-12",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0047",
+                "cve": "CVE-2024-0047",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0047",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0047"
+                    }
+                ]
+            },
+            {
+                "advisoryId": "PKSA-example-0047",
+                "packageName": "example/pkg-12",
+                "affectedVersions": "<99.0.0",
+                "title": "Example advisory PKSA-example-0047",
+                "cve": "CVE-2024-0047",
+                "link": "https://github.com/advisories/GHSA-example-PKSA-example-0047",
+                "reportedAt": "2024-01-01T00:00:00+00:00",
+                "sources": [
+                    {
+                        "name": "GitHub",
+                        "remoteId": "GHSA-example-PKSA-example-0047"
+                    }
+                ]
+            }
+        ]
+    },
+    "abandoned": []
+}

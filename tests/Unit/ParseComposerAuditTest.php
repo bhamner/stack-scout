@@ -47,5 +47,65 @@ it('reads composer 2.11 abandonment, ignored advisories, and unreachable sources
 
 it('rejects malformed audit output', function () {
     expect(fn () => (new ParseComposerAudit)->parse(composerFixture('audit-malformed.txt')))
-        ->toThrow(ComposerScanFailure::class);
+        ->toThrow(ComposerScanFailure::class, 'Composer audit output is invalid: the response is not valid JSON.');
+});
+
+it('accepts advisory maps with non-sequential numeric keys and deduplicates entries', function () {
+    $document = (new ParseComposerAudit)->parse(composerFixture('audit-2.9-object-keys.json'));
+
+    expect($document->advisories)->toHaveCount(1)
+        ->and($document->advisories[0]->advisoryId)->toBe('PKSA-example-object-1')
+        ->and($document->advisories[0]->severity)->toBeNull()
+        ->and($document->advisories[0]->cve)->toBeNull();
+});
+
+it('preserves advisories when severity and cve are null', function () {
+    $document = (new ParseComposerAudit)->parse(composerFixture('audit-2.9-null-fields.json'));
+
+    expect($document->advisories)->toHaveCount(1)
+        ->and($document->advisories[0]->severity)->toBeNull()
+        ->and($document->advisories[0]->cve)->toBeNull();
+});
+
+it('accepts an empty abandoned map', function () {
+    $document = (new ParseComposerAudit)->parse(composerFixture('audit-2.9-empty-abandoned.json'));
+
+    expect($document->abandonedReported)->toBeTrue()
+        ->and($document->abandoned)->toBe([])
+        ->and($document->advisories)->toBe([]);
+});
+
+it('normalizes the combined composer 2.9 advisory shape', function () {
+    $document = (new ParseComposerAudit)->parse(composerFixture('audit-2.9-combined.json'));
+    $counts = [
+        'critical' => 0,
+        'high' => 0,
+        'medium' => 0,
+        'low' => 0,
+        'unknown' => 0,
+    ];
+
+    foreach ($document->advisories as $advisory) {
+        $bucket = $advisory->severity ?? 'unknown';
+        $counts[$bucket]++;
+    }
+
+    expect(count($document->advisories))->toBe(47)
+        ->and($counts)->toBe([
+            'critical' => 1,
+            'high' => 7,
+            'medium' => 22,
+            'low' => 5,
+            'unknown' => 12,
+        ]);
+});
+
+it('reports a specific validation reason for incomplete advisory records', function () {
+    try {
+        (new ParseComposerAudit)->parse(composerFixture('audit-2.9-malformed-advisory.json'));
+        expect(false)->toBeTrue();
+    } catch (ComposerScanFailure $failure) {
+        expect($failure->getMessage())->toContain('missing advisoryId')
+            ->and($failure->detail)->toBe('advisory_missing_id');
+    }
 });

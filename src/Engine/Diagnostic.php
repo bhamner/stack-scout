@@ -11,6 +11,7 @@ final readonly class Diagnostic
     public function __construct(
         public string $code,
         public string $message,
+        public ?string $verboseDetail = null,
     ) {
         if (preg_match('/^[a-z0-9_]+$/', $code) !== 1) {
             throw new InvalidArgumentException('Diagnostic code must be a lowercase token.');

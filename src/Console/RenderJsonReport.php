@@ -14,12 +14,12 @@ use StackScout\Storage\StorageFailure;
 
 final class RenderJsonReport
 {
-    public function render(Report $report): string
+    public function render(Report $report, bool $verbose = false): string
     {
         $payload = [
             'schema_version' => $report->schemaVersion,
             'generated_at' => $this->date($report->generatedAt),
-            'checks' => array_map($this->check(...), $report->checks),
+            'checks' => array_map(fn (ReportedCheck $check): array => $this->check($check, $verbose), $report->checks),
             'findings' => array_map($this->finding(...), $report->findings),
             'summary' => [
                 'applicable' => $report->summary->applicable,
@@ -47,7 +47,7 @@ final class RenderJsonReport
     /**
      * @return array<string, mixed>
      */
-    private function check(ReportedCheck $check): array
+    private function check(ReportedCheck $check, bool $verbose): array
     {
         return [
             'id' => $check->id,
@@ -60,11 +60,25 @@ final class RenderJsonReport
                 'scope' => $check->coverage->scope->value,
                 'include_dev' => $check->coverage->includeDev,
             ],
-            'diagnostics' => array_map(fn (Diagnostic $diagnostic): array => [
-                'code' => $diagnostic->code,
-                'message' => $diagnostic->message,
-            ], $check->diagnostics),
+            'diagnostics' => array_map(fn (Diagnostic $diagnostic): array => $this->diagnostic($diagnostic, $verbose), $check->diagnostics),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function diagnostic(Diagnostic $diagnostic, bool $verbose): array
+    {
+        $encoded = [
+            'code' => $diagnostic->code,
+            'message' => $diagnostic->message,
+        ];
+
+        if ($verbose && $diagnostic->verboseDetail !== null) {
+            $encoded['verbose_detail'] = $diagnostic->verboseDetail;
+        }
+
+        return $encoded;
     }
 
     /**

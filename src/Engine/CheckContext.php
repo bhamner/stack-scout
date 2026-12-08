@@ -24,6 +24,7 @@ final readonly class CheckContext
         DateTimeImmutable $now,
         DateTimeImmutable $deadline,
         public bool $offline,
+        public bool $verbose = false,
     ) {
         $canonical = realpath($projectRoot);
 
@@ -43,7 +44,7 @@ final readonly class CheckContext
         $this->deadline = $deadline;
     }
 
-    public static function open(string $projectRoot, CheckDefinition $definition, Clock $clock, bool $offline): self
+    public static function open(string $projectRoot, CheckDefinition $definition, Clock $clock, bool $offline, bool $verbose = false): self
     {
         $now = UtcInstant::normalize($clock->now());
 
@@ -53,6 +54,7 @@ final readonly class CheckContext
             $now,
             $now->modify('+'.$definition->timeout->seconds.' seconds'),
             $offline,
+            $verbose,
         );
     }
 }

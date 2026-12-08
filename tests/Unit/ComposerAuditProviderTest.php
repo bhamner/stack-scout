@@ -19,7 +19,7 @@ use Tests\Support\ScriptedProcessRunner;
 /**
  * @param  array<string, mixed>  $options
  */
-function composerContext(string $root, array $options = ['scope' => 'all', 'include_dev' => true]): CheckContext
+function composerContext(string $root, array $options = ['scope' => 'all', 'include_dev' => true], bool $verbose = false): CheckContext
 {
     return CheckContext::open($root, new CheckDefinition(
         'security.composer',
@@ -29,7 +29,7 @@ function composerContext(string $root, array $options = ['scope' => 'all', 'incl
         Duration::parse('30s'),
         ['composer.json', 'composer.lock'],
         $options,
-    ), new FrozenClock(new DateTimeImmutable('2026-01-01T12:00:00Z')), false);
+    ), new FrozenClock(new DateTimeImmutable('2026-01-01T12:00:00Z')), false, $verbose);
 }
 
 function composerTree(string $manifest = 'manifest.json', string $lock = 'lock.json'): string
@@ -268,7 +268,7 @@ it('applies only when a composer manifest is inside the project', function () {
         expect($provider->applicability(composerContext($root))->status->value)->toBe('inapplicable')
             ->and($provider->inputs(composerContext($root)))->toBe(['composer.json', 'composer.lock'])
             ->and($provider->worksOffline())->toBeFalse()
-            ->and($provider->revision())->toBe('composer-audit-2')
+            ->and($provider->revision())->toBe('composer-audit-3')
             ->and(fn () => $provider->validateOptions(['scope' => 'all', 'token' => 'secret']))->toThrow(InvalidArgumentException::class, 'Unknown option');
 
         file_put_contents($root.'/composer.json', "{}\n");
@@ -299,6 +299,72 @@ it('audits the fingerprinted composer files when COMPOSER points elsewhere', fun
             putenv('COMPOSER='.$previous);
         }
 
+        removeScout($root);
+    }
+});
+
+it('accepts composer audit exit code 1 with duplicated and object-key advisories', function () {
+    $root = composerTree();
+    ['provider' => $provider] = composerProvider('audit-2.9-exit-one.json', 1);
+
+    try {
+        $result = $provider->run(composerContext($root));
+
+        expect($result->completeness)->toBe(Completeness::Complete)
+            ->and($result->findings)->toHaveCount(2);
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('returns one critical vulnerability for direct-only reporting', function () {
+    $root = composerTree();
+    ['provider' => $provider] = composerProvider('audit-2.9-exit-one.json', 1);
+
+    try {
+        $criticals = array_values(array_filter(
+            $provider->run(composerContext($root, ['scope' => 'direct', 'include_dev' => true]))->findings,
+            fn ($finding) => $finding->category === Category::Vulnerability && $finding->severity === Severity::Critical,
+        ));
+
+        expect($criticals)->toHaveCount(1)
+            ->and($criticals[0]->resource->name)->toBe('example/http-client')
+            ->and($criticals[0]->evidence->advisoryId)->toBe('PKSA-example-critical-direct');
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('preserves unknown-severity findings from a composer 2.9 audit document', function () {
+    $root = composerTree();
+    ['provider' => $provider] = composerProvider('audit-2.9-null-fields.json', 1);
+
+    try {
+        $finding = $provider->run(composerContext($root))->findings[0];
+
+        expect($finding->severity)->toBe(Severity::Unknown)
+            ->and($finding->evidence->sourceSeverity)->toBeNull();
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('adds parse diagnostics detail when verbose context is enabled', function () {
+    $root = composerTree();
+    $runner = new ScriptedProcessRunner(new ProcessResult(1, composerFixture('audit-2.9-malformed-advisory.json'), '', false, false));
+    $runner->enqueue(new ProcessResult(0, "Composer version 2.9.2 2024-01-01 00:00:00\n", '', false, false));
+    $provider = new ComposerAuditProvider($runner, ['COMPOSER_POLICY' => null, 'COMPOSER_AUDIT_ABANDONED' => null]);
+
+    try {
+        $result = $provider->run(composerContext($root, ['scope' => 'all', 'include_dev' => true], verbose: true));
+        $detail = $result->diagnostics[0]->verboseDetail ?? '';
+
+        expect($result->diagnostics[0]->code)->toBe('composer_output_invalid')
+            ->and($result->diagnostics[0]->message)->toContain('missing advisoryId')
+            ->and($detail)->toContain('composer_version=Composer version 2.9.2')
+            ->and($detail)->toContain('process_exit_code=1')
+            ->and($detail)->toContain('validation=advisory_missing_id');
+    } finally {
         removeScout($root);
     }
 });

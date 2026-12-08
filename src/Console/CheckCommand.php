@@ -55,15 +55,16 @@ final class CheckCommand extends Command
 
             $report = (new RunConfiguredChecks($this->providers, $this->clock, $this->lockWaitSeconds))->execute(
                 $options->project,
-                new RunRequest(true, $force, $offline, $options->ci, $allowCustom, $options->only),
+                new RunRequest(true, $force, $offline, $options->ci, $allowCustom, $options->only, $output->isVerbose()),
             );
         } catch (InvalidConfiguration|StorageFailure $exception) {
             return CommandError::write($output, $exception->getMessage());
         }
 
+        $verbose = $output->isVerbose();
         $rendered = $options->format === 'json'
-            ? (new RenderJsonReport)->render($report)
-            : (new RenderTextReport)->render($report, $output->isQuiet());
+            ? (new RenderJsonReport)->render($report, $verbose)
+            : (new RenderTextReport)->render($report, $output->isQuiet(), $verbose);
         $output->write($rendered, false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
 
         return $report->policy->exitCode;

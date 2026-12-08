@@ -1,0 +1,20 @@
+{
+  "advisories": {
+    "example/http-client": [
+      {
+        "advisoryId": "PKSA-example-valid",
+        "packageName": "example/http-client",
+        "affectedVersions": "<2.0.0",
+        "title": "Valid advisory",
+        "link": "https://github.com/advisories/GHSA-example-valid",
+        "reportedAt": "2024-01-01T00:00:00+00:00",
+        "sources": []
+      },
+      {
+        "packageName": "example/http-client",
+        "title": "Missing advisory id"
+      }
+    ]
+  },
+  "abandoned": []
+}

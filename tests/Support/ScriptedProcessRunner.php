@@ -31,7 +31,17 @@ final class ScriptedProcessRunner implements ProcessRunner
      */
     public array $environments = [];
 
+    /**
+     * @var list<ProcessResult>
+     */
+    private array $queue = [];
+
     public function __construct(private readonly ProcessResult $result) {}
+
+    public function enqueue(ProcessResult $result): void
+    {
+        $this->queue[] = $result;
+    }
 
     public function run(array $command, string $workingDirectory, int $timeoutSeconds, ?array $environment = null): ProcessResult
     {
@@ -40,6 +50,14 @@ final class ScriptedProcessRunner implements ProcessRunner
         $this->directories[] = $workingDirectory;
         $this->timeouts[] = $timeoutSeconds;
         $this->environments[] = $environment;
+
+        if ($this->runs === 1) {
+            return $this->result;
+        }
+
+        if ($this->queue !== []) {
+            return array_shift($this->queue);
+        }
 
         return $this->result;
     }

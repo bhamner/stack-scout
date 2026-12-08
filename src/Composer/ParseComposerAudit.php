@@ -13,12 +13,12 @@ final class ParseComposerAudit
         try {
             $decoded = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            $this->invalid('the response is not valid JSON', 'json_decode_failed');
         }
 
-        $document = $this->mapping($decoded);
+        $document = $this->mapping($decoded, 'the audit document');
         $vulnerabilitiesReported = array_key_exists('advisories', $document);
-        $advisories = $vulnerabilitiesReported ? $this->advisories($document['advisories'], false) : [];
+        $advisories = $vulnerabilitiesReported ? $this->advisories($document['advisories']) : [];
         $ignoredListed = array_key_exists('ignored-advisories', $document);
 
         if ($ignoredListed) {
@@ -42,17 +42,17 @@ final class ParseComposerAudit
     /**
      * @return array<string, mixed>
      */
-    private function mapping(mixed $value): array
+    private function mapping(mixed $value, string $label): array
     {
         if (! is_array($value) || ($value !== [] && array_is_list($value))) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            $this->invalid($label.' must be a JSON object', 'expected_object');
         }
 
         $map = [];
 
         foreach ($value as $key => $item) {
             if (! is_string($key)) {
-                throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+                $this->invalid($label.' must use string keys', 'expected_string_keys');
             }
 
             $map[$key] = $item;
@@ -64,10 +64,10 @@ final class ParseComposerAudit
     /**
      * @return list<RawAdvisory>
      */
-    private function advisories(mixed $value, bool $ignored): array
+    private function advisories(mixed $value, bool $ignored = false): array
     {
         if (! is_array($value)) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            $this->invalid('advisories must be a package map', 'advisories_not_object');
         }
 
         if ($value === []) {
@@ -75,36 +75,91 @@ final class ParseComposerAudit
         }
 
         if (array_is_list($value)) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            $this->invalid('advisories must be a package map, not a list', 'advisories_is_list');
         }
 
         $advisories = [];
+        $seen = [];
 
         foreach ($value as $package => $entries) {
-            if (! is_string($package) || ! is_array($entries) || ($entries !== [] && ! array_is_list($entries))) {
-                throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            if (! is_string($package) || ! ComposerPackageName::isPackage($package)) {
+                $this->invalid('each advisories key must be a package name', 'advisories_invalid_package_key');
             }
 
-            foreach ($entries as $entry) {
-                $advisories[] = $this->advisory($package, $entry, $ignored);
+            foreach ($this->listEntries($entries, 'advisories for '.$package) as $entry) {
+                $advisory = $this->advisory($package, $entry, $ignored);
+                $key = $advisory->package."\0".$advisory->advisoryId;
+
+                if (isset($seen[$key])) {
+                    continue;
+                }
+
+                $seen[$key] = true;
+                $advisories[] = $advisory;
             }
         }
 
         return $advisories;
     }
 
+    /**
+     * @return list<mixed>
+     */
+    private function listEntries(mixed $value, string $label): array
+    {
+        if (! is_array($value)) {
+            $this->invalid($label.' must be an array', 'entries_not_array');
+        }
+
+        if ($value === []) {
+            return [];
+        }
+
+        if (array_is_list($value)) {
+            return $value;
+        }
+
+        $normalized = [];
+
+        foreach ($value as $key => $item) {
+            $index = match (true) {
+                is_int($key) => $key,
+                ctype_digit((string) $key) => (int) $key,
+                default => null,
+            };
+
+            if ($index === null) {
+                $this->invalid($label.' must be a list or a numeric map', 'entries_non_numeric_keys');
+            }
+
+            $normalized[$index] = $item;
+        }
+
+        ksort($normalized);
+
+        return array_values($normalized);
+    }
+
     private function advisory(string $package, mixed $entry, bool $ignored): RawAdvisory
     {
-        $advisory = $this->mapping($entry);
+        $advisory = $this->mapping($entry, 'an advisory record for '.$package);
         $advisoryId = $this->token($advisory['advisoryId'] ?? null);
         $name = $this->package($advisory['packageName'] ?? null, $package);
         $title = $this->title($advisory['title'] ?? null);
 
-        if ($advisoryId === null || $name === null || $title === null) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+        if ($advisoryId === null) {
+            $this->invalid('an advisory record for '.$package.' is missing advisoryId', 'advisory_missing_id');
         }
 
-        [$sourceName, $aliases] = $this->sources($advisory['sources'] ?? []);
+        if ($name === null) {
+            $this->invalid('an advisory record for '.$package.' has an invalid package name', 'advisory_invalid_package');
+        }
+
+        if ($title === null) {
+            $this->invalid('an advisory record for '.$package.' is missing title', 'advisory_missing_title');
+        }
+
+        [$sourceName, $aliases] = $this->sources($advisory['sources'] ?? [], $package);
 
         return new RawAdvisory(
             $name,
@@ -116,7 +171,7 @@ final class ParseComposerAudit
             $this->optionalText($advisory['severity'] ?? null),
             $aliases,
             $sourceName,
-            $this->fixedVersions($advisory),
+            $this->fixedVersions($advisory, $package),
             $ignored,
         );
     }
@@ -125,7 +180,7 @@ final class ParseComposerAudit
      * @param  array<string, mixed>  $advisory
      * @return list<string>
      */
-    private function fixedVersions(array $advisory): array
+    private function fixedVersions(array $advisory, string $package): array
     {
         $versions = [];
 
@@ -136,15 +191,15 @@ final class ParseComposerAudit
 
             $value = $advisory[$key];
 
-            if (! is_array($value) || ($value !== [] && ! array_is_list($value))) {
-                throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            if (! is_array($value)) {
+                $this->invalid('fixedVersions for '.$package.' must be an array', 'fixed_versions_not_array');
             }
 
-            foreach ($value as $version) {
+            foreach ($this->listEntries($value, 'fixedVersions for '.$package) as $version) {
                 $text = $this->token($version);
 
                 if ($text === null) {
-                    throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+                    $this->invalid('fixedVersions for '.$package.' contains an invalid version', 'fixed_versions_invalid_entry');
                 }
 
                 $versions[$text] = $text;
@@ -160,21 +215,22 @@ final class ParseComposerAudit
     /**
      * @return array{0: ?string, 1: list<string>}
      */
-    private function sources(mixed $value): array
+    private function sources(mixed $value, string $package): array
     {
-        if ($value === []) {
+        if ($value === [] || $value === null) {
             return [null, []];
         }
 
-        if (! is_array($value) || ! array_is_list($value)) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+        if (! is_array($value)) {
+            $this->invalid('sources for '.$package.' must be an array', 'sources_not_array');
         }
 
+        $entries = $this->listEntries($value, 'sources for '.$package);
         $name = null;
         $aliases = [];
 
-        foreach ($value as $source) {
-            $source = $this->mapping($source);
+        foreach ($entries as $source) {
+            $source = $this->mapping($source, 'an advisory source for '.$package);
             $sourceName = $this->optionalText($source['name'] ?? null);
 
             if ($name === null && $sourceName !== null) {
@@ -197,7 +253,7 @@ final class ParseComposerAudit
     private function abandoned(mixed $value): array
     {
         if (! is_array($value)) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            $this->invalid('abandoned must be an array', 'abandoned_not_array');
         }
 
         if ($value === []) {
@@ -205,14 +261,14 @@ final class ParseComposerAudit
         }
 
         if (array_is_list($value)) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            $this->invalid('abandoned must be a package map, not a list', 'abandoned_is_list');
         }
 
         $abandoned = [];
 
         foreach ($value as $package => $replacement) {
             if (! is_string($package) || ! ComposerPackageName::isPackage($package)) {
-                throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+                $this->invalid('each abandoned key must be a package name', 'abandoned_invalid_package_key');
             }
 
             if ($replacement === null || $replacement === true) {
@@ -222,7 +278,7 @@ final class ParseComposerAudit
             }
 
             if (! is_string($replacement) || $replacement === '' || str_contains($replacement, ':')) {
-                throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+                $this->invalid('abandoned replacement for '.$package.' is invalid', 'abandoned_invalid_replacement');
             }
 
             $abandoned[] = new RawAbandoned($package, $replacement);
@@ -236,19 +292,19 @@ final class ParseComposerAudit
      */
     private function unreachable(mixed $value): array
     {
-        if ($value === []) {
+        if ($value === [] || $value === null) {
             return [];
         }
 
-        if (! is_array($value) || ! array_is_list($value)) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+        if (! is_array($value)) {
+            $this->invalid('unreachable-repositories must be an array', 'unreachable_not_array');
         }
 
         $repositories = [];
 
-        foreach ($value as $repository) {
+        foreach ($this->listEntries($value, 'unreachable-repositories') as $repository) {
             if (! is_string($repository) || $repository === '') {
-                throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+                $this->invalid('unreachable-repositories contains an invalid entry', 'unreachable_invalid_entry');
             }
 
             $repositories[] = $repository;
@@ -299,11 +355,24 @@ final class ParseComposerAudit
         }
 
         if (! is_string($value)) {
-            throw new ComposerScanFailure('composer_output_invalid', 'Composer audit output did not match a supported result.');
+            $this->invalid('expected a string or null text field', 'invalid_text_field');
         }
 
         $value = trim($value);
 
         return $value === '' ? null : $value;
+    }
+
+    /**
+     * @param  non-empty-string  $reason
+     * @param  non-empty-string  $detail
+     */
+    private function invalid(string $reason, string $detail): never
+    {
+        throw new ComposerScanFailure(
+            'composer_output_invalid',
+            'Composer audit output is invalid: '.$reason.'.',
+            $detail,
+        );
     }
 }

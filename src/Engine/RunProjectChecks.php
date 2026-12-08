@@ -124,7 +124,7 @@ final class RunProjectChecks
         }
 
         $provider = $this->providers->get($definition->provider);
-        $context = CheckContext::open($projectRoot, $definition, $this->clock, $request->offline);
+        $context = CheckContext::open($projectRoot, $definition, $this->clock, $request->offline, $request->verbose);
         $applicability = $provider->applicability($context);
 
         if ($applicability->status === ApplicabilityStatus::Inapplicable) {

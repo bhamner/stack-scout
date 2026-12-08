@@ -13,6 +13,7 @@ use StackScout\Engine\Completeness;
 use StackScout\Engine\Coverage;
 use StackScout\Engine\Diagnostic;
 use StackScout\Findings\Source;
+use StackScout\Process\ProcessResult;
 use StackScout\Process\ProcessRunner;
 use StackScout\Process\ProcOpenRunner;
 
@@ -20,7 +21,7 @@ final class ComposerAuditProvider implements CheckProvider
 {
     public const ID = 'composer-audit';
 
-    public const REVISION = 'composer-audit-2';
+    public const REVISION = 'composer-audit-3';
 
     /**
      * @param  array{COMPOSER_POLICY: ?string, COMPOSER_AUDIT_ABANDONED: ?string}|null  $environment
@@ -139,7 +140,13 @@ final class ComposerAuditProvider implements CheckProvider
             return $this->unavailable($options, 'composer_failed', 'Composer audit did not return a JSON result.');
         }
 
-        return $this->findings->build($context, $options, $inventory, $this->parser->parse($stdout), $policy);
+        try {
+            $document = $this->parser->parse($stdout);
+        } catch (ComposerScanFailure $failure) {
+            return $this->unavailableFromParse($options, $context, $result, $failure);
+        }
+
+        return $this->findings->build($context, $options, $inventory, $document, $policy);
     }
 
     /**
@@ -272,14 +279,62 @@ final class ComposerAuditProvider implements CheckProvider
         return $resolved !== false && str_starts_with($resolved, $prefix) && is_file($resolved);
     }
 
-    private function unavailable(ComposerAuditOptions $options, string $code, string $message): CheckResult
+    private function unavailable(ComposerAuditOptions $options, string $code, string $message, ?string $verboseDetail = null): CheckResult
     {
         return new CheckResult(
             Completeness::Unavailable,
             [],
             new Coverage($options->scope, $options->includeDev, false),
-            [new Diagnostic($code, $message)],
+            [new Diagnostic($code, $message, $verboseDetail)],
             new Source(self::ID),
         );
+    }
+
+    private function unavailableFromParse(
+        ComposerAuditOptions $options,
+        CheckContext $context,
+        ProcessResult $result,
+        ComposerScanFailure $failure,
+    ): CheckResult {
+        $verboseDetail = $context->verbose
+            ? $this->verboseParseDetail($context->projectRoot, $result, $failure)
+            : null;
+
+        return $this->unavailable($options, $failure->diagnosticCode, $failure->getMessage(), $verboseDetail);
+    }
+
+    private function verboseParseDetail(string $root, ProcessResult $result, ComposerScanFailure $failure): string
+    {
+        $version = $this->composerVersion($root);
+        $parts = [
+            'composer_version='.($version ?? 'unknown'),
+            'process_exit_code='.$result->exitCode,
+            'validation='.($failure->detail ?? 'unspecified'),
+        ];
+
+        return implode(' ', $parts);
+    }
+
+    private function composerVersion(string $root): ?string
+    {
+        $probe = $this->processes->run(
+            ['composer', '--version', '--no-ansi', '--working-dir='.$root],
+            $root,
+            10,
+            $this->processEnvironment($root),
+        );
+
+        if ($probe->notFound) {
+            return null;
+        }
+
+        $lines = explode("\n", trim($probe->stdout));
+        $line = trim($lines[0]);
+
+        if ($line === '' || ! str_starts_with($line, 'Composer version ')) {
+            return null;
+        }
+
+        return $line;
     }
 }

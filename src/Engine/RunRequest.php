@@ -16,5 +16,6 @@ final readonly class RunRequest
         public bool $ci,
         public bool $allowCustom,
         public array $only,
+        public bool $verbose = false,
     ) {}
 }

@@ -100,10 +100,18 @@ final class CheckRecordDocument
                     'include_dev' => $snapshot->result->coverage->includeDev,
                     'complete' => $snapshot->result->coverage->complete,
                 ],
-                'diagnostics' => array_map(fn (Diagnostic $diagnostic): array => [
-                    'code' => $diagnostic->code,
-                    'message' => $diagnostic->message,
-                ], $snapshot->result->diagnostics),
+                'diagnostics' => array_map(function (Diagnostic $diagnostic): array {
+                    $encoded = [
+                        'code' => $diagnostic->code,
+                        'message' => $diagnostic->message,
+                    ];
+
+                    if ($diagnostic->verboseDetail !== null) {
+                        $encoded['verbose_detail'] = $diagnostic->verboseDetail;
+                    }
+
+                    return $encoded;
+                }, $snapshot->result->diagnostics),
                 'source' => [
                     'name' => $snapshot->result->source->name,
                     'url' => $snapshot->result->source->url,
@@ -227,11 +235,15 @@ final class CheckRecordDocument
 
         foreach ($items as $item) {
             $diagnostic = $this->map($item, 'diagnostic');
-            $this->rejectUnknown($diagnostic, ['code', 'message'], 'diagnostic');
+            $this->rejectUnknown($diagnostic, ['code', 'message', 'verbose_detail'], 'diagnostic');
             $this->requireKeys($diagnostic, ['code', 'message'], 'diagnostic');
+            $verboseDetail = array_key_exists('verbose_detail', $diagnostic)
+                ? $this->text($diagnostic['verbose_detail'], 'diagnostic.verbose_detail')
+                : null;
             $diagnostics[] = new Diagnostic(
                 $this->text($diagnostic['code'], 'diagnostic.code'),
                 $this->text($diagnostic['message'], 'diagnostic.message'),
+                $verboseDetail,
             );
         }
 

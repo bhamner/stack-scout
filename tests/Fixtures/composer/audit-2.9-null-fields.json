@@ -1,0 +1,23 @@
+{
+  "advisories": {
+    "example/logger": [
+      {
+        "advisoryId": "PKSA-example-null-1",
+        "packageName": "example/logger",
+        "affectedVersions": "<3.0.0",
+        "title": "Null severity advisory",
+        "cve": null,
+        "link": "https://github.com/advisories/GHSA-example-null-1",
+        "reportedAt": "2024-01-01T00:00:00+00:00",
+        "sources": [
+          {
+            "name": "GitHub",
+            "remoteId": "GHSA-example-null-1"
+          }
+        ],
+        "severity": null
+      }
+    ]
+  },
+  "abandoned": []
+}
