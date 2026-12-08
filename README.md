@@ -56,34 +56,61 @@ composer check
 | Default | _(none)_ | Grouped packages, severity counts, upgrade hints, check health, one-line summary |
 | Quiet | `-q` / `--quiet` | Actionable findings and coverage failures only; ideal for agents and CI logs |
 | Verbose | `-v` | Per-advisory detail, remediation, and safe diagnostics (`-vv` for more Symfony verbosity) |
+| Transitive | `--transitive` | Presentation only: list vulnerable transitive packages under the direct dependency that introduces them |
 | JSON | `--format=json` | Full structured report; no ANSI; not combinable with quiet |
 
 ### Before and after (illustrative)
 
-**Default — before** (one line per advisory):
+**Default — after** (`report_on: critical`, transitive issues rolled up to a direct dependency):
 
 ```text
-critical  Example vulnerable dependency
-example/http-client 1.2.0
-security.composer:CVE-2024-1:example/http-client:1.2.0
-observed 2026-01-01T12:00:00Z  fresh
-Review the affected range; use a verified fixed release.
+Stack Scout
+────────────────────────────────────────────────
 
-high  Example vulnerable dependency
-example/http-client 1.2.0
-...
-applicable 1, executed 1, cached 0, incomplete 0, blocking 1
+[NPM] critical
+  my-app
+  @2.0.0
+  critical×1 high×2
+  security.npm
+  3 transitive advisories; lockfile update may help (see --transitive)
+
+[COMPOSER] critical
+  example/http-client
+  @1.2.0
+  critical×1
+  upgrade → 1.2.3 (compatible on this package)
+
+────────────────────────────────────────────────
+  security.composer  fresh  fresh run 12:00 UTC
+────────────────────────────────────────────────
+
+1 blocking  ·  1 shown at critical+  ·  1 run  ·  0 cached  ·  in 2s  ·  exit 1
 ```
 
-**Default — after** (`report_on: critical`):
+**Default — before** (same project, one line per vulnerable package, no direct rollup):
 
 ```text
+critical  lodash@4.17.20  critical×1  security.npm
+critical  minimist@1.2.0  high×1  security.npm
 critical  example/http-client@1.2.0  critical×1  security.composer
-  upgrade → 1.2.3 (compatible release)
+  …
+```
 
-security.composer · fresh · ran 12:00 UTC
+**`--transitive` — after** (excerpt):
 
-1 blocking · 1 shown at critical+ · 1 run · 0 cached · exit 1
+```text
+[NPM] critical
+  my-app
+  @2.0.0
+  critical×1 high×2
+  ↳ critical
+    lodash
+    @4.17.20
+    critical×1
+  ↳ high
+    minimist
+    @1.2.0
+    high×1
 ```
 
 **Quiet — after** (clean):
@@ -95,25 +122,36 @@ OK — no reportable findings at critical+
 **Quiet — after** (actionable):
 
 ```text
-critical  example/http-client@1.2.0  critical×1
-  upgrade → 1.2.3 (compatible release)
+[COMPOSER] critical
+  example/http-client
+  @1.2.0
+  critical×1
+  upgrade → 1.2.3 (compatible on this package)
   CVE-2024-1  https://github.com/advisories/GHSA-xxxx
 
-1 blocking · 1 shown at critical+ · exit 1
+1 blocking  ·  1 shown at critical+  ·  exit 1
 ```
 
 **Verbose — after** (excerpt):
 
 ```text
-critical  example/http-client@1.2.0  critical×1 high×1  security.composer
-  upgrade → 1.2.3 (compatible release)
+Stack Scout
+────────────────────────────────────────────────
+
+[COMPOSER] critical
+  example/http-client
+  @1.2.0
+  critical×1 high×1
+  security.composer
+  upgrade → 1.2.3 (compatible on this package)
   security.composer:CVE-2024-1:example/http-client:1.2.0
-  Example vulnerable dependency
   advisory CVE-2024-1
   https://github.com/advisories/GHSA-xxxx
   advisory fix 1.2.3, 2.0.0
   preferred 1.2.3
 ```
+
+Terminal colors use semantic Symfony Console styles (cyan Stack Scout / NPM, purple Composer, severity badges, green success and remediation, gray metadata). They follow `--ansi`, `--no-ansi`, and `NO_COLOR`, with plain-text fallbacks when decoration is off. Quiet and JSON modes stay free of ANSI.
 
 **JSON — unchanged contract** (all findings, including below `report_on`):
 

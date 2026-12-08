@@ -13,51 +13,17 @@ use StackScout\Findings\Severity;
 
 final class OrganizeReportFindings
 {
-    public function __construct(private readonly ClassifyFindingForDisplay $classify = new ClassifyFindingForDisplay) {}
+    public function __construct(
+        private readonly ClassifyFindingForDisplay $classify = new ClassifyFindingForDisplay,
+        private readonly BuildDirectDependencyGroups $directGroups = new BuildDirectDependencyGroups,
+    ) {}
 
     /**
-     * @return list<PackageVulnerabilityGroup>
+     * @return list<DirectDependencyGroup>
      */
-    public function vulnerabilityGroups(Report $report): array
+    public function directDependencyGroups(Report $report): array
     {
-        /** @var array<string, list<Finding>> $buckets */
-        $buckets = [];
-
-        foreach ($report->findings as $finding) {
-            if ($finding->category !== Category::Vulnerability) {
-                continue;
-            }
-
-            $key = $finding->checkId."\0".$finding->resource->name."\0".($finding->resource->version ?? '');
-            $buckets[$key][] = $finding;
-        }
-
-        $groups = [];
-
-        foreach ($buckets as $findings) {
-            $first = $findings[0];
-            $groups[] = new PackageVulnerabilityGroup(
-                $first->checkId,
-                $first->resource->name,
-                $first->resource->version,
-                $first->resource->ecosystem ?? '',
-                $findings,
-            );
-        }
-
-        usort($groups, function (PackageVulnerabilityGroup $left, PackageVulnerabilityGroup $right): int {
-            $bySeverity = $right->sortKey() <=> $left->sortKey();
-
-            if ($bySeverity !== 0) {
-                return $bySeverity;
-            }
-
-            $byPackage = $left->package <=> $right->package;
-
-            return $byPackage !== 0 ? $byPackage : $left->checkId <=> $right->checkId;
-        });
-
-        return $groups;
+        return $this->directGroups->build($report);
     }
 
     /**
@@ -96,7 +62,7 @@ final class OrganizeReportFindings
         return $this->classify->tier($finding, $reportOn);
     }
 
-    public function groupShouldShow(PackageVulnerabilityGroup $group, Report $report, bool $verbose): bool
+    public function groupShouldShow(DirectDependencyGroup $group, Report $report, bool $verbose): bool
     {
         if ($verbose) {
             return $group->findings !== [];

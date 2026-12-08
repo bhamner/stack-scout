@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace StackScout\Console;
 
 use DateTimeImmutable;
+use StackScout\Console\Presentation\DirectDependencyGroup;
+use StackScout\Console\Presentation\EcosystemPresentationLabel;
 use StackScout\Console\Presentation\FindingDisplayTier;
 use StackScout\Console\Presentation\FormatElapsedSeconds;
 use StackScout\Console\Presentation\OrganizeReportFindings;
 use StackScout\Console\Presentation\PackageVulnerabilityGroup;
+use StackScout\Console\Presentation\TextPresentationOptions;
 use StackScout\Engine\Diagnostic;
 use StackScout\Engine\Report;
 use StackScout\Engine\ReportedCheck;
@@ -20,70 +23,90 @@ final class RenderTextReport
 {
     private readonly OrganizeReportFindings $organize;
 
-    private readonly OutputFormatter $formatter;
+    private readonly ConsoleMarkup $markup;
 
     public function __construct(private readonly bool $decorated = false, ?OrganizeReportFindings $organize = null)
     {
         $this->organize = $organize ?? new OrganizeReportFindings;
-        $this->formatter = new OutputFormatter($decorated);
+        $this->markup = new ConsoleMarkup(ConsoleFormatterFactory::create($decorated), $decorated);
     }
 
-    public function render(Report $report, bool $quiet, bool $verbose = false): string
-    {
-        $styles = new AnsiText($this->decorated);
+    public function render(
+        Report $report,
+        bool $quiet,
+        bool $verbose = false,
+        TextPresentationOptions $presentation = new TextPresentationOptions,
+    ): string {
+        $labels = new EcosystemPresentationLabel;
         $lines = [];
+        $body = [];
 
         if ($report->checks === []) {
-            $lines[] = 'No checks are configured.';
+            $body[] = 'No checks are configured.';
         }
 
-        foreach ($this->organize->vulnerabilityGroups($report) as $group) {
+        if (! $quiet && $report->checks !== []) {
+            $body[] = $this->markup->heading();
+            $body[] = $this->markup->separator();
+        }
+
+        foreach ($this->organize->directDependencyGroups($report) as $group) {
             if (! $this->organize->groupShouldShow($group, $report, $verbose)) {
                 continue;
             }
 
-            $lines = [...$lines, ...$this->packageGroup($group, $report, $styles, $quiet, $verbose)];
+            $body = [...$body, ...$this->directDependencyGroup($group, $report, $labels, $quiet, $verbose, $presentation)];
         }
 
         foreach ($this->organize->prominentFindings($report) as $finding) {
-            $lines = [...$lines, ...$this->prominentFinding($finding, $styles, $verbose)];
+            $body = [...$body, ...$this->prominentFinding($finding, $labels, $verbose)];
         }
 
         $below = $this->organize->belowThresholdCount($report);
 
         if (! $quiet && ! $verbose && $below > 0) {
-            $lines[] = $styles->dim($below.' '.($below === 1 ? 'advisory' : 'advisories').' below '.$report->policy->reportOn->value.' (omitted; see JSON or -v)');
+            $body[] = $this->markup->tag('muted', $below.' '.($below === 1 ? 'advisory' : 'advisories').' below '.$report->policy->reportOn->value.' (omitted; see JSON or -v)');
         }
 
-        $showChecks = false;
+        $checkLines = [];
 
         foreach ($report->checks as $check) {
             if ($this->organize->checkNeedsAttention($check, $quiet)) {
-                $showChecks = true;
-                $lines[] = $this->checkLine($check, $report, $styles, $verbose);
+                $checkLines[] = $this->checkLine($check, $report, $verbose);
             }
         }
 
-        if ($lines !== [] && ($showChecks || ! $quiet)) {
-            $lines[] = '';
+        if ($checkLines !== []) {
+            if (! $quiet && $body !== []) {
+                $body[] = $this->markup->separator();
+            }
+
+            $body = [...$body, ...$checkLines];
         }
 
-        $lines[] = $this->summaryLine($report, $styles, $quiet);
+        if (! $quiet && ($body !== [] || $checkLines !== [])) {
+            $body[] = $this->markup->separator();
+        }
 
-        $formatted = array_map(fn (string $line): string => $this->formatLine($line), $lines);
+        $body[] = $this->summaryLine($report, $quiet);
 
-        return implode("\n", $formatted)."\n";
+        foreach ($body as $line) {
+            $lines[] = $this->markup->formatLine($line);
+        }
+
+        return implode("\n", $lines)."\n";
     }
 
     /**
      * @return list<string>
      */
-    private function packageGroup(
-        PackageVulnerabilityGroup $group,
+    private function directDependencyGroup(
+        DirectDependencyGroup $group,
         Report $report,
-        AnsiText $styles,
+        EcosystemPresentationLabel $labels,
         bool $quiet,
         bool $verbose,
+        TextPresentationOptions $presentation,
     ): array {
         $lines = [];
         $reportOn = $report->policy->reportOn;
@@ -102,31 +125,46 @@ final class RenderTextReport
         };
 
         $counts = $group->severityCounts($includeSeverity);
-        $countsText = $this->severityCountText($counts, $styles);
-        $version = $group->version === null || $group->version === '' ? '' : '@'.$this->escape($group->version);
-        $head = $styles->severity($group->maxSeverity()->value).'  '
-            .$this->escape($group->package).$version
-            .($countsText === '' ? '' : '  '.$countsText);
+        $lines[] = $this->markup->ecosystemPrefix($group->ecosystemLabel).' '.$this->markup->severityBadge($group->maxSeverity()->value);
+        $lines[] = $this->markup->indent(2, $this->markup->tag('package', $group->directPackage));
 
-        if (! $quiet) {
-            $head .= '  '.$styles->dim($group->checkId);
+        if ($group->directVersion !== null && $group->directVersion !== '') {
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', '@'.$group->directVersion));
         }
 
-        $lines[] = $head;
+        if ($counts !== []) {
+            $lines[] = $this->markup->indent(2, $this->severityCountText($counts));
+        }
 
-        $preferred = $group->preferredUpgrade();
+        if ($group->unattributed) {
+            $lines[] = $this->markup->indent(2, $this->markup->tag('warning', 'unattributed transitive chain'));
+        } elseif (! $quiet) {
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $group->checkId));
+        }
+
+        $preferred = $group->preferredUpgradeOnDirect();
 
         if ($preferred !== null) {
-            $lines[] = '  '.$styles->wrap('upgrade', 'fg=green').' → '.$this->escape($preferred)
-                .' '.$styles->dim('(compatible release)');
-        } elseif (($fixed = $group->advisoryFixedVersions()) !== [] && ! $verbose) {
-            $lines[] = '  '.$styles->dim('advisory fixes: '.$this->escape(implode(', ', $fixed)));
+            $lines[] = $this->markup->indent(2, $this->markup->tag('remediation', 'upgrade').' → '.$this->markup->tag('success', $preferred))
+                .$this->plainSuffix(' (compatible on this package)');
+        } elseif (($fixed = $group->advisoryFixedVersionsOnDirect()) !== [] && ! $verbose) {
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', 'advisory fixes: '.implode(', ', $fixed)));
         }
 
-        $summary = $group->packageRemediationSummary();
+        if ($group->hasTransitiveContributions() && $preferred === null && ! $verbose && ! $quiet) {
+            $count = $group->transitiveAdvisoryCount();
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $count.' transitive '.($count === 1 ? 'advisory' : 'advisories')
+                .'; lockfile update may help (see --transitive)'));
+        }
 
-        if ($summary !== null && $preferred === null && ! $verbose) {
-            $lines[] = '  '.$this->escape($this->truncate($summary, 96));
+        if ($presentation->showTransitive && ! $verbose) {
+            foreach ($group->transitivePackages as $transitive) {
+                if (! $this->transitivePackageVisible($transitive, $report, $quiet, $verbose)) {
+                    continue;
+                }
+
+                $lines = [...$lines, ...$this->transitivePackageLines($transitive, $includeSeverity)];
+            }
         }
 
         $belowInGroup = 0;
@@ -138,12 +176,12 @@ final class RenderTextReport
         }
 
         if (! $quiet && ! $verbose && $belowInGroup > 0) {
-            $lines[] = '  '.$styles->dim('+'.$belowInGroup.' lower-severity '.($belowInGroup === 1 ? 'advisory' : 'advisories').' in this package');
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', '+'.$belowInGroup.' lower-severity '.($belowInGroup === 1 ? 'advisory' : 'advisories')));
         }
 
         if ($verbose) {
             foreach ($this->sortedFindings($group->findings) as $finding) {
-                $lines = [...$lines, ...$this->advisoryDetail($finding, $styles)];
+                $lines = [...$lines, ...$this->advisoryDetail($finding)];
             }
         } elseif ($quiet) {
             foreach ($group->findings as $finding) {
@@ -153,7 +191,7 @@ final class RenderTextReport
                     continue;
                 }
 
-                $lines = [...$lines, ...$this->quietAdvisoryHint($finding, $styles)];
+                $lines = [...$lines, ...$this->quietAdvisoryHint($finding)];
             }
         }
 
@@ -163,21 +201,72 @@ final class RenderTextReport
     }
 
     /**
+     * @param  callable(Finding): bool  $includeSeverity
      * @return list<string>
      */
-    private function prominentFinding(Finding $finding, AnsiText $styles, bool $verbose): array
+    private function transitivePackageLines(PackageVulnerabilityGroup $group, callable $includeSeverity): array
+    {
+        $counts = $group->severityCounts($includeSeverity);
+        $lines = [
+            $this->markup->indent(2, $this->markup->tag('muted', '↳').' '.$this->markup->severityBadge($group->maxSeverity()->value)),
+            $this->markup->indent(4, $this->markup->tag('package', $group->package)),
+        ];
+
+        if ($group->version !== null && $group->version !== '') {
+            $lines[] = $this->markup->indent(4, $this->markup->tag('muted', '@'.$group->version));
+        }
+
+        if ($counts !== []) {
+            $lines[] = $this->markup->indent(4, $this->severityCountText($counts));
+        }
+
+        return $lines;
+    }
+
+    private function transitivePackageVisible(
+        PackageVulnerabilityGroup $group,
+        Report $report,
+        bool $quiet,
+        bool $verbose,
+    ): bool {
+        foreach ($group->findings as $finding) {
+            $tier = $this->organize->tier($finding, $report->policy->reportOn);
+
+            if ($quiet) {
+                if ($tier === FindingDisplayTier::Actionable || $tier === FindingDisplayTier::Prominent) {
+                    return true;
+                }
+
+                continue;
+            }
+
+            if ($verbose || $tier !== FindingDisplayTier::BelowThreshold) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function prominentFinding(Finding $finding, EcosystemPresentationLabel $labels, bool $verbose): array
     {
         $lines = [];
-        $version = $finding->resource->version === null ? '' : '@'.$this->escape($finding->resource->version);
-        $lines[] = $styles->severity($finding->severity->value).'  '.$this->escape($finding->title);
-        $lines[] = '  '.$this->escape($finding->resource->name).$version.'  '.$styles->dim($finding->checkId);
+        $label = $labels->forFinding($finding);
+        $lines[] = $this->markup->ecosystemPrefix($label).' '.$this->markup->severityBadge($finding->severity->value);
+        $lines[] = $this->markup->indent(2, $this->markup->tag('package', $finding->title));
+        $lines[] = $this->markup->indent(2, $this->markup->tag('package', $finding->resource->name)
+            .($finding->resource->version === null ? '' : ' '.$this->markup->tag('muted', '@'.$finding->resource->version)));
+        $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $finding->checkId));
 
         if ($finding->remediation?->summary !== null) {
-            $lines[] = '  '.$this->escape($this->truncate($finding->remediation->summary, 96));
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $this->truncate($finding->remediation->summary, 96)));
         }
 
         if ($verbose) {
-            $lines = [...$lines, ...$this->advisoryDetail($finding, $styles)];
+            $lines = [...$lines, ...$this->advisoryDetail($finding)];
         }
 
         $lines[] = '';
@@ -188,122 +277,139 @@ final class RenderTextReport
     /**
      * @return list<string>
      */
-    private function quietAdvisoryHint(Finding $finding, AnsiText $styles): array
+    private function quietAdvisoryHint(Finding $finding): array
     {
         $parts = [];
 
         if ($finding->evidence->advisoryId !== null) {
-            $parts[] = $this->escape($finding->evidence->advisoryId);
+            $parts[] = $finding->evidence->advisoryId;
         }
 
         if ($finding->source->url !== null) {
-            $parts[] = $this->escape($this->truncate($finding->source->url, 72));
+            $parts[] = $this->truncate($finding->source->url, 72);
         }
 
         if ($parts === []) {
             return [];
         }
 
-        return ['  '.implode('  ', $parts)];
+        return [$this->markup->indent(2, $this->markup->tag('muted', implode('  ', $parts)))];
     }
 
     /**
      * @return list<string>
      */
-    private function advisoryDetail(Finding $finding, AnsiText $styles): array
+    private function advisoryDetail(Finding $finding): array
     {
-        $lines = ['  '.$styles->dim($finding->id)];
-        $lines[] = '  '.$this->escape($finding->title);
+        $lines = [$this->markup->indent(2, $this->markup->tag('muted', $finding->id))];
 
         if ($finding->evidence->advisoryId !== null) {
-            $lines[] = '  advisory '.$this->escape($finding->evidence->advisoryId);
+            $lines[] = $this->markup->indent(2, 'advisory '.$this->escapePlain($finding->evidence->advisoryId));
         }
 
         if ($finding->evidence->affectedVersions !== null) {
-            $lines[] = '  affected '.$this->escape($this->truncate($finding->evidence->affectedVersions, 80));
+            $lines[] = $this->markup->indent(2, 'affected '.$this->escapePlain($this->truncate($finding->evidence->affectedVersions, 80)));
         }
 
         if ($finding->source->url !== null) {
-            $lines[] = '  '.$this->escape($finding->source->url);
+            $lines[] = $this->markup->indent(2, $this->escapePlain($finding->source->url));
         }
 
         if ($finding->remediation !== null) {
             if ($finding->remediation->fixedVersions !== []) {
-                $lines[] = '  advisory fix '.$this->escape(implode(', ', $finding->remediation->fixedVersions));
+                $lines[] = $this->markup->indent(2, 'advisory fix '.$this->escapePlain(implode(', ', $finding->remediation->fixedVersions)));
             }
 
             if ($finding->remediation->preferredVersion !== null) {
-                $lines[] = '  preferred '.$this->escape($finding->remediation->preferredVersion);
+                $lines[] = $this->markup->indent(2, 'preferred '.$this->markup->tag('success', $finding->remediation->preferredVersion));
             }
 
             if ($finding->remediation->summary !== null) {
-                $lines[] = '  '.$this->escape($finding->remediation->summary);
+                $lines[] = $this->markup->indent(2, $this->escapePlain($finding->remediation->summary));
             }
         }
 
         return $lines;
     }
 
-    private function checkLine(ReportedCheck $check, Report $report, AnsiText $styles, bool $verbose): string
+    private function checkLine(ReportedCheck $check, Report $report, bool $verbose): string
     {
-        $parts = [
-            $this->escape($check->id),
-            $styles->state($check->state->value),
-        ];
+        $state = $this->markup->tag(match ($check->state) {
+            ReportState::Fresh => 'check-fresh',
+            ReportState::Cached => 'check-cached',
+            ReportState::Stale => 'check-stale',
+            ReportState::Unavailable, ReportState::NotChecked => 'check-failed',
+            default => 'muted',
+        }, $this->stateLabel($check->state));
+
+        $parts = [$this->markup->tag('package', $check->id), $state];
 
         if (! $check->coverageComplete) {
-            $parts[] = $styles->wrap('coverage incomplete', 'fg=yellow');
+            $parts[] = $this->markup->tag('warning', 'coverage incomplete');
         }
 
         $age = $this->cacheAge($check, $report->generatedAt);
 
-        if ($age !== null) {
-            $parts[] = 'cache age '.$age;
+        if ($check->state === ReportState::Cached || $check->state === ReportState::Stale) {
+            $parts[] = $this->markup->tag('muted', 'cached'.($age === null ? '' : ' · age '.$age));
         }
 
-        if ($check->state === ReportState::Fresh && $check->lastAttemptAt !== null) {
-            $parts[] = 'ran '.$check->lastAttemptAt->format('H:i').' UTC';
+        if ($check->state === ReportState::Fresh) {
+            $ran = $check->lastAttemptAt === null ? '' : $check->lastAttemptAt->format('H:i').' UTC';
+            $parts[] = $this->markup->tag('check-fresh', 'fresh run'.($ran === '' ? '' : ' '.$ran));
         }
 
-        $line = implode(' · ', $parts);
+        $line = $this->markup->indent(2, implode('  ', $parts));
 
         if ($verbose) {
             foreach ($check->diagnostics as $diagnostic) {
-                $line .= "\n  ".$this->diagnosticLine($diagnostic, $verbose);
+                $line .= "\n".$this->diagnosticLine($diagnostic, $verbose);
             }
         } elseif ($check->diagnostics !== []) {
-            $first = $check->diagnostics[0];
-            $line .= "\n  ".$this->diagnosticLine($first, false);
+            $line .= "\n".$this->diagnosticLine($check->diagnostics[0], false);
         }
 
         return $line;
+    }
+
+    private function stateLabel(ReportState $state): string
+    {
+        return match ($state) {
+            ReportState::Fresh => 'fresh',
+            ReportState::Cached => 'cached',
+            ReportState::Stale => 'stale',
+            ReportState::Unavailable => 'unavailable',
+            ReportState::NotChecked => 'not checked',
+            ReportState::Skipped => 'skipped',
+        };
     }
 
     private function diagnosticLine(Diagnostic $diagnostic, bool $verbose): string
     {
-        $line = $this->escape($diagnostic->code).': '.$this->escape($diagnostic->message);
+        $line = $this->markup->indent(4, $this->escapePlain($diagnostic->code).': '.$this->escapePlain($diagnostic->message));
 
         if ($verbose && $diagnostic->verboseDetail !== null) {
-            $line .= "\n    ".$this->escape($diagnostic->verboseDetail);
+            $line .= "\n".$this->markup->indent(6, $this->escapePlain($diagnostic->verboseDetail));
         }
 
         return $line;
     }
 
-    private function summaryLine(Report $report, AnsiText $styles, bool $quiet): string
+    private function summaryLine(Report $report, bool $quiet): string
     {
         $summary = $report->summary;
         $blocking = $summary->blocking;
         $threshold = $report->policy->reportOn->value;
+        $exit = $report->policy->exitCode;
 
         if ($quiet && $blocking === 0 && $summary->incomplete === 0 && ! $this->hasAttentionChecks($report, true)) {
-            return 'OK — no reportable findings at '.$threshold.'+';
+            return $this->markup->tag('success', 'OK').' — no reportable findings at '.$threshold.'+';
         }
 
         $parts = [];
 
         if ($blocking > 0) {
-            $parts[] = $blocking.' blocking';
+            $parts[] = $this->markup->tag('danger', $blocking.' blocking');
         }
 
         $reportable = $this->reportableFindingCount($report, $quiet);
@@ -311,23 +417,41 @@ final class RenderTextReport
         if ($reportable > 0) {
             $parts[] = $reportable.' shown at '.$threshold.'+';
         } elseif (! $quiet) {
-            $parts[] = 'clean at '.$threshold.'+';
+            $parts[] = $this->markup->tag('success', 'clean at '.$threshold.'+');
         }
 
         if (! $quiet) {
             $parts[] = $summary->executed.' run';
             $parts[] = $summary->cached.' cached';
 
+            if ($duration = $this->reportDuration($report)) {
+                $parts[] = $this->markup->tag('muted', 'in '.$duration);
+            }
+
             if ($summary->incomplete > 0) {
-                $parts[] = $styles->wrap($summary->incomplete.' incomplete', 'fg=yellow');
+                $parts[] = $this->markup->tag('warning', $summary->incomplete.' incomplete');
             }
         } elseif ($summary->incomplete > 0) {
             $parts[] = $summary->incomplete.' incomplete';
         }
 
-        $parts[] = 'exit '.$report->policy->exitCode;
+        $exitStyle = match (true) {
+            $exit === 0 => 'success',
+            $exit === 1 => 'danger',
+            default => 'warning',
+        };
+        $parts[] = $this->markup->tag($exitStyle, 'exit '.$exit);
 
-        return implode(' · ', $parts);
+        return $this->markup->indent(0, implode('  ·  ', $parts));
+    }
+
+    private function plainSuffix(string $suffix): string
+    {
+        if (! $this->decorated) {
+            return $suffix;
+        }
+
+        return $this->markup->tag('muted', $suffix);
     }
 
     private function hasAttentionChecks(Report $report, bool $quiet): bool
@@ -367,7 +491,7 @@ final class RenderTextReport
     /**
      * @param  array<string, int>  $counts
      */
-    private function severityCountText(array $counts, AnsiText $styles): string
+    private function severityCountText(array $counts): string
     {
         $parts = [];
 
@@ -376,7 +500,7 @@ final class RenderTextReport
                 continue;
             }
 
-            $parts[] = $styles->severity($severity).'×'.$counts[$severity];
+            $parts[] = $this->markup->severityCount($severity, $counts[$severity]);
         }
 
         return implode(' ', $parts);
@@ -408,6 +532,33 @@ final class RenderTextReport
         return $sorted;
     }
 
+    private function reportDuration(Report $report): ?string
+    {
+        if ($report->summary->executed === 0) {
+            return null;
+        }
+
+        $earliest = null;
+
+        foreach ($report->checks as $check) {
+            if ($check->lastAttemptAt === null) {
+                continue;
+            }
+
+            $earliest = $earliest === null || $check->lastAttemptAt < $earliest
+                ? $check->lastAttemptAt
+                : $earliest;
+        }
+
+        if ($earliest === null) {
+            return null;
+        }
+
+        $seconds = $report->generatedAt->getTimestamp() - $earliest->getTimestamp();
+
+        return FormatElapsedSeconds::format(max(0, $seconds));
+    }
+
     private function cacheAge(ReportedCheck $check, DateTimeImmutable $generatedAt): ?string
     {
         if ($check->state !== ReportState::Cached && $check->state !== ReportState::Stale) {
@@ -425,24 +576,12 @@ final class RenderTextReport
         return FormatElapsedSeconds::format($seconds);
     }
 
-    private function formatLine(string $line): string
+    private function escapePlain(string $text): string
     {
-        if ($line === '') {
-            return '';
+        if (! $this->decorated) {
+            return $text;
         }
 
-        $chunks = explode("\n", $line);
-        $formatted = [];
-
-        foreach ($chunks as $chunk) {
-            $formatted[] = rtrim($this->formatter->format($chunk) ?? '');
-        }
-
-        return implode("\n", $formatted);
-    }
-
-    private function escape(string $text): string
-    {
         return OutputFormatter::escape($text);
     }
 

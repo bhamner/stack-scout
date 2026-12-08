@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use StackScout\Configuration\IncompleteHandling;
+use StackScout\Console\Presentation\TextPresentationOptions;
 use StackScout\Console\RenderTextReport;
 use StackScout\Engine\Coverage;
 use StackScout\Engine\Diagnostic;
@@ -17,9 +18,9 @@ use StackScout\Findings\ReportState;
 use StackScout\Findings\Severity;
 use Tests\Support\SampleFinding;
 
-function renderReport(Report $report, bool $quiet = false, bool $verbose = false): string
+function renderReport(Report $report, bool $quiet = false, bool $verbose = false, TextPresentationOptions $presentation = new TextPresentationOptions): string
 {
-    return (new RenderTextReport(false))->render($report, $quiet, $verbose);
+    return (new RenderTextReport(false))->render($report, $quiet, $verbose, $presentation);
 }
 
 function textReport(array $findings, array $checks, ReportSummary $summary, int $exit = 0, Severity $reportOn = Severity::Critical): Report
@@ -78,7 +79,9 @@ it('groups multiple advisories for one package with severity counts', function (
 
     $text = renderReport($report);
 
-    expect($text)->toContain('vendor/pkg@1.2.0')
+    expect($text)->toContain('[COMPOSER]')
+        ->and($text)->toContain('vendor/pkg')
+        ->and($text)->toContain('@1.2.0')
         ->and($text)->toContain('high×1')
         ->and($text)->toContain('medium×1')
         ->and($text)->toContain('upgrade')
@@ -185,7 +188,7 @@ it('shows cache age and coverage failures', function () {
 
     expect($text)->toContain('security.composer')
         ->and($text)->toContain('cached')
-        ->and($text)->toContain('cache age 4h')
+        ->and($text)->toContain('cached · age 4h')
         ->and($text)->toContain('coverage incomplete')
         ->and($text)->toContain('partial_response');
 });

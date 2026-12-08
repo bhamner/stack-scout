@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StackScout\Console;
 
 use StackScout\Configuration\InvalidConfiguration;
+use StackScout\Console\Presentation\TextPresentationOptions;
 use StackScout\Contracts\Clock;
 use StackScout\Engine\ProviderRegistry;
 use StackScout\Engine\RunConfiguredChecks;
@@ -32,6 +33,7 @@ final class StatusCommand extends Command
         $this->addOption('only', null, InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY, 'Configured check id');
         $this->addOption('ci', null, InputOption::VALUE_NONE, 'Use the CI incomplete-coverage policy');
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'text or json');
+        $this->addOption('transitive', null, InputOption::VALUE_NONE, 'List transitive vulnerable packages under their introducing direct dependencies');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -51,10 +53,21 @@ final class StatusCommand extends Command
             return CommandError::write($output, $exception->getMessage());
         }
 
+        $transitive = $input->getOption('transitive');
+
+        if (! is_bool($transitive)) {
+            return CommandError::write($output, 'Status options are invalid.');
+        }
+
         $verbose = $output->isVerbose();
         $rendered = $options->format === 'json'
             ? (new RenderJsonReport)->render($report, $verbose)
-            : (new RenderTextReport($output->isDecorated()))->render($report, $output->isQuiet(), $verbose);
+            : (new RenderTextReport($output->isDecorated()))->render(
+                $report,
+                $output->isQuiet(),
+                $verbose,
+                new TextPresentationOptions($transitive),
+            );
         $flags = $options->format === 'json'
             ? OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET
             : OutputInterface::VERBOSITY_QUIET;

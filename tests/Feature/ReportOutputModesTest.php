@@ -31,6 +31,28 @@ it('keeps the same exit code for text, quiet, and json output', function () {
     }
 });
 
+it('does not refresh cached results when transitive presentation is enabled', function () {
+    $root = scoutRoot();
+    writeScout($root, scoutConfig());
+    $provider = new TestProvider(new CheckResult(
+        Completeness::Complete,
+        [],
+        new Coverage(Scope::All, true, true),
+        [],
+        new Source('synthetic'),
+    ));
+    $app = scoutApp($provider, '2026-01-01T12:00:00Z');
+
+    try {
+        runScout($app, 'check', $root);
+        runScout($app, 'check', $root, ['--transitive' => true]);
+
+        expect($provider->runs)->toBe(1);
+    } finally {
+        removeScout($root);
+    }
+});
+
 it('does not refresh cached results when only the output format changes', function () {
     $root = scoutRoot();
     writeScout($root, scoutConfig());

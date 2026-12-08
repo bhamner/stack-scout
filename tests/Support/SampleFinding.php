@@ -34,9 +34,11 @@ final class SampleFinding
         ?Remediation $remediation = null,
         ?string $sourceUrl = null,
         ReportState $freshness = ReportState::Fresh,
+        ?bool $direct = true,
+        string $ecosystem = 'composer',
     ): Finding {
-        $resource = new Resource(ResourceType::Package, $package, 'composer', $version, true, false);
-        $remediation ??= new Remediation('Review the affected range; use a verified fixed release.', ['1.2.3'], '1.2.3');
+        $resource = new Resource(ResourceType::Package, $package, $ecosystem, $version, $direct, false);
+        $remediation ??= new Remediation('Direct dependency. Affected versions were not reported. Verified compatible release: 1.2.3.', ['1.2.3'], '1.2.3');
 
         return new Finding(
             Finding::identity($checkId, $rule, $resource->name, $resource->version),

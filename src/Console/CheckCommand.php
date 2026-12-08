@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StackScout\Console;
 
 use StackScout\Configuration\InvalidConfiguration;
+use StackScout\Console\Presentation\TextPresentationOptions;
 use StackScout\Contracts\Clock;
 use StackScout\Engine\ProviderRegistry;
 use StackScout\Engine\RunConfiguredChecks;
@@ -35,6 +36,7 @@ final class CheckCommand extends Command
         $this->addOption('allow-custom', null, InputOption::VALUE_NONE, 'Permit enabled custom commands');
         $this->addOption('ci', null, InputOption::VALUE_NONE, 'Use the CI incomplete-coverage policy');
         $this->addOption('format', null, InputOption::VALUE_REQUIRED, 'text or json');
+        $this->addOption('transitive', null, InputOption::VALUE_NONE, 'List transitive vulnerable packages under their introducing direct dependencies');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -44,8 +46,9 @@ final class CheckCommand extends Command
             $force = $input->getOption('force');
             $offline = $input->getOption('offline');
             $allowCustom = $input->getOption('allow-custom');
+            $transitive = $input->getOption('transitive');
 
-            if (! is_bool($force) || ! is_bool($offline) || ! is_bool($allowCustom)) {
+            if (! is_bool($force) || ! is_bool($offline) || ! is_bool($allowCustom) || ! is_bool($transitive)) {
                 return CommandError::write($output, 'Check options are invalid.');
             }
 
@@ -64,7 +67,12 @@ final class CheckCommand extends Command
         $verbose = $output->isVerbose();
         $rendered = $options->format === 'json'
             ? (new RenderJsonReport)->render($report, $verbose)
-            : (new RenderTextReport($output->isDecorated()))->render($report, $output->isQuiet(), $verbose);
+            : (new RenderTextReport($output->isDecorated()))->render(
+                $report,
+                $output->isQuiet(),
+                $verbose,
+                new TextPresentationOptions($transitive),
+            );
         $flags = $options->format === 'json'
             ? OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET
             : OutputInterface::VERBOSITY_QUIET;
