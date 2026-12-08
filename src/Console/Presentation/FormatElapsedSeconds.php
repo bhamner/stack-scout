@@ -34,4 +34,13 @@ final class FormatElapsedSeconds
 
         return $hours === 0 ? $days.'d' : $days.'d'.$hours.'h';
     }
+
+    public static function formatAgo(int $seconds): string
+    {
+        if ($seconds < 5) {
+            return 'just now';
+        }
+
+        return self::format($seconds).' ago';
+    }
 }

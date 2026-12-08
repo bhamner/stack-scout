@@ -50,9 +50,9 @@ it('rolls transitive vulnerabilities under their direct introducer in default ou
     expect(substr_count($text, 'vendor/nested'))->toBe(0)
         ->and($text)->toContain('[COMPOSER]')
         ->and($text)->toContain('acme/root')
-        ->and($text)->toContain('@1.0.0')
-        ->and($text)->toContain('critical×1')
-        ->and($text)->toContain('low×1');
+        ->and($text)->toContain('Installed: 1.0.0')
+        ->and($text)->toContain('1 critical')
+        ->and($text)->toContain('1 low');
 });
 
 it('lists transitive packages when --transitive presentation is enabled', function () {
@@ -72,7 +72,7 @@ it('lists transitive packages when --transitive presentation is enabled', functi
 
     expect($text)->toContain('↳')
         ->and($text)->toContain('vendor/nested')
-        ->and($text)->toContain('@9.9.9');
+        ->and($text)->toContain('Installed: 9.9.9');
 });
 
 it('produces shorter default output than per-package grouping for many transitive issues', function () {
@@ -104,5 +104,5 @@ it('produces shorter default output than per-package grouping for many transitiv
         ->and($flatLines)->toBe(0)
         ->and($rollup)->toContain('[COMPOSER]')
         ->and($rollup)->toContain('acme/root')
-        ->and($rollup)->toContain('@1.0.0');
+        ->and($rollup)->toContain('Installed: 1.0.0');
 });

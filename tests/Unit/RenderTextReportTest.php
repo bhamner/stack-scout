@@ -18,9 +18,9 @@ use StackScout\Findings\ReportState;
 use StackScout\Findings\Severity;
 use Tests\Support\SampleFinding;
 
-function renderReport(Report $report, bool $quiet = false, bool $verbose = false, TextPresentationOptions $presentation = new TextPresentationOptions): string
+function renderReport(Report $report, bool $quiet = false, bool $verbose = false, TextPresentationOptions $presentation = new TextPresentationOptions, int $width = 100): string
 {
-    return (new RenderTextReport(false))->render($report, $quiet, $verbose, $presentation);
+    return (new RenderTextReport(false, $width))->render($report, $quiet, $verbose, $presentation);
 }
 
 function textReport(array $findings, array $checks, ReportSummary $summary, int $exit = 0, Severity $reportOn = Severity::Critical): Report
@@ -52,7 +52,7 @@ function textCheck(string $id, ReportState $state, bool $complete = true, ?DateT
     );
 }
 
-it('renders a concise clean summary without listing checks', function () {
+it('renders scan status before findings and a footer when clean', function () {
     $report = textReport(
         [],
         [textCheck('security.composer', ReportState::Cached)],
@@ -61,9 +61,13 @@ it('renders a concise clean summary without listing checks', function () {
 
     $text = renderReport($report);
 
-    expect($text)->toContain('clean at critical+')
-        ->and($text)->toContain('exit 0')
-        ->and($text)->not->toContain('example/http-client');
+    expect($text)->toContain('STACK SCOUT')
+        ->and($text)->toContain('✓ Composer scan')
+        ->and($text)->toContain('Cached · 4h ago')
+        ->and($text)->not->toContain('REQUIRES ATTENTION')
+        ->and($text)->toContain('0 blocking advisories')
+        ->and($text)->toContain('EXIT 0')
+        ->and($text)->not->toContain('security.composer');
 });
 
 it('groups multiple advisories for one package with severity counts', function () {
@@ -79,17 +83,16 @@ it('groups multiple advisories for one package with severity counts', function (
 
     $text = renderReport($report);
 
-    expect($text)->toContain('[COMPOSER]')
-        ->and($text)->toContain('vendor/pkg')
-        ->and($text)->toContain('@1.2.0')
-        ->and($text)->toContain('high×1')
-        ->and($text)->toContain('medium×1')
-        ->and($text)->toContain('upgrade')
+    expect($text)->toContain('[COMPOSER] vendor/pkg')
+        ->and($text)->toContain('HIGH')
+        ->and($text)->toContain('Installed: 1.2.0')
+        ->and($text)->toContain('1 high · 1 medium')
+        ->and($text)->toContain('High fix candidate: 1.2.3')
         ->and($text)->not->toContain('ADV-1')
         ->and($text)->not->toContain('ADV-2');
 });
 
-it('summarizes findings below the reporting threshold', function () {
+it('summarizes findings below the reporting threshold in the footer', function () {
     $critical = SampleFinding::make(rule: 'CRIT', severity: Severity::Critical);
     $low = SampleFinding::make(rule: 'LOW', severity: Severity::Low, package: 'other/pkg');
     $report = textReport(
@@ -103,11 +106,11 @@ it('summarizes findings below the reporting threshold', function () {
 
     expect($text)->toContain('example/http-client')
         ->and($text)->not->toContain('other/pkg')
-        ->and($text)->toContain('1 advisory below critical');
+        ->and($text)->toContain('1 lower-severity advisory omitted');
 });
 
-it('shows unknown severity and hides sub-threshold vulnerability lines', function () {
-    $unknown = SampleFinding::make(rule: 'UNKNOWN-1', severity: Severity::Unknown);
+it('shows unknown severity in an unclassified section when alone', function () {
+    $unknown = SampleFinding::make(rule: 'UNKNOWN-1', severity: Severity::Unknown, package: 'orphan/pkg');
     $low = SampleFinding::make(rule: 'LOW-1', severity: Severity::Low, package: 'hidden/pkg');
     $report = textReport(
         [$unknown, $low],
@@ -117,8 +120,9 @@ it('shows unknown severity and hides sub-threshold vulnerability lines', functio
 
     $text = renderReport($report);
 
-    expect($text)->toContain('unknown')
-        ->and($text)->toContain($unknown->resource->name)
+    expect($text)->toContain('UNCLASSIFIED SEVERITY')
+        ->and($text)->toContain('orphan/pkg')
+        ->and($text)->toContain('1 unknown')
         ->and($text)->not->toContain('hidden/pkg');
 });
 
@@ -157,7 +161,7 @@ it('renders quiet output with actionable essentials only', function () {
         ->and($quiet)->toContain('CVE-1')
         ->and($quiet)->toContain('https://example.test/adv')
         ->and($quiet)->not->toContain('quiet-hidden')
-        ->and($quiet)->not->toContain('security.composer · cached');
+        ->and($quiet)->not->toContain('✓ Composer scan');
 });
 
 it('reports quiet success when nothing is reportable', function () {
@@ -172,7 +176,7 @@ it('reports quiet success when nothing is reportable', function () {
     expect($quiet)->toBe("OK — no reportable findings at critical+\n");
 });
 
-it('shows cache age and coverage failures', function () {
+it('shows cache age and coverage failures on scan lines', function () {
     $report = textReport(
         [],
         [
@@ -186,9 +190,8 @@ it('shows cache age and coverage failures', function () {
 
     $text = renderReport($report);
 
-    expect($text)->toContain('security.composer')
-        ->and($text)->toContain('cached')
-        ->and($text)->toContain('cached · age 4h')
+    expect($text)->toContain('Composer scan')
+        ->and($text)->toContain('Cached · 4h ago')
         ->and($text)->toContain('coverage incomplete')
         ->and($text)->toContain('partial_response');
 });
@@ -207,7 +210,7 @@ it('surfaces unavailable provider state', function () {
 
     $quiet = renderReport($report, quiet: true);
 
-    expect($quiet)->toContain('unavailable')
+    expect($quiet)->toContain('Unavailable')
         ->and($quiet)->toContain('composer_output_invalid');
 });
 
@@ -226,6 +229,7 @@ it('keeps prominent abandonment visible at low reporting thresholds', function (
 
     $text = renderReport($report);
 
-    expect($text)->toContain($abandoned->title)
+    expect($text)->toContain('REQUIRES ATTENTION')
+        ->and($text)->toContain($abandoned->title)
         ->and($text)->toContain($abandoned->resource->name);
 });

@@ -61,30 +61,34 @@ composer check
 
 ### Before and after (illustrative)
 
-**Default — after** (`report_on: critical`, transitive issues rolled up to a direct dependency):
+**Default — after** (`report_on: critical`):
 
 ```text
-Stack Scout
-────────────────────────────────────────────────
+STACK SCOUT
+────────────────────────────────────────────────────────────
 
-[NPM] critical
-  my-app
-  @2.0.0
-  critical×1 high×2
-  security.npm
-  3 transitive advisories; lockfile update may help (see --transitive)
+✓ Composer scan                                Cached · 35m ago
+✓ npm scan                                     Cached · 35m ago
 
-[COMPOSER] critical
-  example/http-client
-  @1.2.0
-  critical×1
-  upgrade → 1.2.3 (compatible on this package)
+REQUIRES ATTENTION
 
-────────────────────────────────────────────────
-  security.composer  fresh  fresh run 12:00 UTC
-────────────────────────────────────────────────
+[COMPOSER] laravel/framework                         CRITICAL
+  Installed: 13.25.0
+  Critical fix candidate: 13.27.0
+  1 critical · 10 unknown · 29 lower severity
 
-1 blocking  ·  1 shown at critical+  ·  1 run  ·  0 cached  ·  in 2s  ·  exit 1
+────────────────────────────────────────────────────────────
+
+UNCLASSIFIED SEVERITY
+
+[COMPOSER] aws/aws-sdk-php                           1 unknown
+
+────────────────────────────────────────────────────────────
+
+1 blocking advisory                                    EXIT 1
+35 lower-severity advisories omitted
+2 cached checks · 0 scans executed
+Use --transitive or --verbose for details.
 ```
 
 **Default — before** (same project, one line per vulnerable package, no direct rollup):
@@ -122,20 +126,18 @@ OK — no reportable findings at critical+
 **Quiet — after** (actionable):
 
 ```text
-[COMPOSER] critical
-  example/http-client
-  @1.2.0
-  critical×1
-  upgrade → 1.2.3 (compatible on this package)
+[COMPOSER] example/http-client                         CRITICAL
+  Installed: 1.2.0
+  Critical fix candidate: 1.2.3
   CVE-2024-1  https://github.com/advisories/GHSA-xxxx
 
-1 blocking  ·  1 shown at critical+  ·  exit 1
+1 blocking advisory  ·  EXIT 1
 ```
 
 **Verbose — after** (excerpt):
 
 ```text
-Stack Scout
+STACK SCOUT
 ────────────────────────────────────────────────
 
 [COMPOSER] critical
@@ -151,7 +153,7 @@ Stack Scout
   preferred 1.2.3
 ```
 
-Terminal colors use semantic Symfony Console styles (cyan Stack Scout / NPM, purple Composer, severity badges, green success and remediation, gray metadata). They follow `--ansi`, `--no-ansi`, and `NO_COLOR`, with plain-text fallbacks when decoration is off. Quiet and JSON modes stay free of ANSI.
+Terminal presentation uses Symfony Console styles only: bold uppercase STACK SCOUT branding, muted uppercase section headings, colored ecosystem prefixes (cyan NPM, purple Composer), bold package names, and background badges for critical/high/medium severities only. Scan status, counts, and footers stay muted; fix candidates use a muted label with a green version. Output follows `--ansi`, `--no-ansi`, and `NO_COLOR`, with plain-text fallbacks when decoration is off. Quiet and JSON modes stay free of ANSI.
 
 **JSON — unchanged contract** (all findings, including below `report_on`):
 

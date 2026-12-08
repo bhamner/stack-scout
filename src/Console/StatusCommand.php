@@ -15,6 +15,7 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Console\Terminal;
 
 final class StatusCommand extends Command
 {
@@ -62,7 +63,7 @@ final class StatusCommand extends Command
         $verbose = $output->isVerbose();
         $rendered = $options->format === 'json'
             ? (new RenderJsonReport)->render($report, $verbose)
-            : (new RenderTextReport($output->isDecorated()))->render(
+            : (new RenderTextReport($output->isDecorated(), (new Terminal)->getWidth()))->render(
                 $report,
                 $output->isQuiet(),
                 $verbose,

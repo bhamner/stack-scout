@@ -61,33 +61,39 @@ final class ConsoleMarkup
 
     public function severityBadge(string $severity): string
     {
-        $style = match ($severity) {
-            'critical' => 'severity-critical',
-            'high' => 'severity-high',
-            'medium' => 'severity-medium',
-            'low' => 'severity-low',
-            'info' => 'severity-info',
-            default => 'severity-unknown',
+        $label = strtoupper($severity);
+
+        return match ($severity) {
+            'critical' => $this->tag('severity-critical', $label),
+            'high' => $this->tag('severity-high', $label),
+            'medium' => $this->tag('severity-medium', $label),
+            default => $this->tag('muted', $label),
         };
-
-        return $this->tag($style, $severity);
-    }
-
-    public function severityCount(string $severity, int $count): string
-    {
-        return $this->severityBadge($severity).'×'.$count;
     }
 
     public function heading(): string
     {
-        return $this->tag('brand', 'Stack Scout');
+        return $this->tag('brand', 'STACK SCOUT');
     }
 
-    public function separator(): string
+    public function separator(int $width = 100): string
     {
-        $line = str_repeat('─', 48);
+        return $this->tag('muted', str_repeat('─', $width));
+    }
 
-        return $this->tag('muted', $line);
+    public function sectionTitle(string $title): string
+    {
+        return $this->tag('section', strtoupper($title));
+    }
+
+    public function scanOkIcon(): string
+    {
+        return $this->tag('success', '✓');
+    }
+
+    public function scanFailedIcon(): string
+    {
+        return $this->tag('check-failed', '✗');
     }
 
     public function indent(int $spaces, string $line): string

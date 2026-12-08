@@ -8,10 +8,10 @@ use StackScout\Console\ConsoleMarkup;
 it('renders semantic styles when decorated', function () {
     $markup = new ConsoleMarkup(ConsoleFormatterFactory::create(true), true);
 
-    $line = $markup->formatLine($markup->tag('brand', 'Stack Scout'));
+    $line = $markup->formatLine($markup->heading());
 
     expect($line)->toContain("\033[")
-        ->and($line)->toContain('Stack Scout');
+        ->and($line)->toContain('STACK SCOUT');
 });
 
 it('omits ansi escapes in plain text mode', function () {
@@ -22,7 +22,7 @@ it('omits ansi escapes in plain text mode', function () {
     );
 
     expect($line)->not->toMatch('/\033\[/')
-        ->and($line)->toBe('[NPM] critical lodash');
+        ->and($line)->toBe('[NPM] CRITICAL lodash');
 });
 
 it('escapes untrusted content before styling', function () {
@@ -35,11 +35,18 @@ it('registers expected semantic style names', function () {
     $formatter = ConsoleFormatterFactory::create(true);
 
     foreach ([
-        'brand', 'npm', 'composer', 'package',
+        'brand', 'npm', 'composer', 'package', 'section',
         'severity-critical', 'severity-high', 'severity-medium',
-        'success', 'remediation', 'danger', 'warning', 'muted',
-        'check-fresh', 'check-cached', 'check-stale', 'check-failed',
+        'success', 'danger', 'warning', 'muted', 'check-failed',
     ] as $name) {
         expect($formatter->hasStyle($name))->toBeTrue();
     }
+});
+
+it('uses background badges only for critical, high and medium severities', function () {
+    $markup = new ConsoleMarkup(ConsoleFormatterFactory::create(true), true);
+
+    expect($markup->severityBadge('critical'))->toContain('severity-critical')
+        ->and($markup->severityBadge('low'))->toContain('<muted>')
+        ->and($markup->severityBadge('unknown'))->toContain('<muted>');
 });

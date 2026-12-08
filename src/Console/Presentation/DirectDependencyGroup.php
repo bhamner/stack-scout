@@ -25,30 +25,72 @@ final readonly class DirectDependencyGroup
 
     public function sortKey(): int
     {
-        $max = $this->maxSeverity();
-
-        if ($max === Severity::Unknown) {
-            return -1;
-        }
+        $max = $this->maxKnownSeverity();
 
         return $max->rank() ?? -1;
     }
 
     public function maxSeverity(): Severity
     {
-        $max = Severity::Info;
+        return $this->maxKnownSeverity();
+    }
+
+    public function maxKnownSeverity(): Severity
+    {
+        $max = null;
 
         foreach ($this->findings as $finding) {
-            if ($finding->severity === Severity::Unknown) {
-                return Severity::Unknown;
+            $rank = $finding->severity->rank();
+
+            if ($rank === null) {
+                continue;
             }
 
-            if ($finding->severity->rank() !== null && $finding->severity->rank() > ($max->rank() ?? 0)) {
+            if ($max === null || $rank > $max->rank()) {
                 $max = $finding->severity;
             }
         }
 
-        return $max;
+        return $max ?? Severity::Unknown;
+    }
+
+    /**
+     * @param  callable(Finding): bool  $isReportable
+     */
+    public function hasOnlyUnknownReportable(callable $isReportable): bool
+    {
+        $hasReportable = false;
+
+        foreach ($this->findings as $finding) {
+            if (! $isReportable($finding)) {
+                continue;
+            }
+
+            $hasReportable = true;
+
+            if ($finding->severity !== Severity::Unknown) {
+                return false;
+            }
+        }
+
+        return $hasReportable;
+    }
+
+    public function unknownReportableCount(callable $isReportable): int
+    {
+        $count = 0;
+
+        foreach ($this->findings as $finding) {
+            if (! $isReportable($finding)) {
+                continue;
+            }
+
+            if ($finding->severity === Severity::Unknown) {
+                $count++;
+            }
+        }
+
+        return $count;
     }
 
     /**
