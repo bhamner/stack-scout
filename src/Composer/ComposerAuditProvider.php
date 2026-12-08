@@ -20,7 +20,7 @@ final class ComposerAuditProvider implements CheckProvider
 {
     public const ID = 'composer-audit';
 
-    public const REVISION = 'composer-audit-1';
+    public const REVISION = 'composer-audit-2';
 
     /**
      * @param  array{COMPOSER_POLICY: ?string, COMPOSER_AUDIT_ABANDONED: ?string}|null  $environment
@@ -59,6 +59,16 @@ final class ComposerAuditProvider implements CheckProvider
     public function inputs(CheckContext $context): array
     {
         return ['composer.json', 'composer.lock'];
+    }
+
+    public function factors(CheckContext $context): array
+    {
+        $environment = $this->environment();
+
+        return [
+            'composer_audit_abandoned' => $this->policyFactor($environment['COMPOSER_AUDIT_ABANDONED'], ['ignore', 'report', 'fail']),
+            'composer_policy' => $this->policyFactor($environment['COMPOSER_POLICY'], ['0', 'false', 'off']),
+        ];
     }
 
     public function validateOptions(array $options): void
@@ -104,7 +114,12 @@ final class ComposerAuditProvider implements CheckProvider
 
         $inventory = (new ReadComposerLock)->read($lock, $manifest);
         $timeout = $context->deadline->getTimestamp() - $context->now->getTimestamp();
-        $result = $this->processes->run($this->command($options->includeDev), $context->projectRoot, max(1, $timeout));
+        $result = $this->processes->run(
+            $this->command($options->includeDev, $context->projectRoot),
+            $context->projectRoot,
+            max(1, $timeout),
+            $this->processEnvironment($context->projectRoot),
+        );
 
         if ($result->notFound) {
             return $this->unavailable($options, 'composer_missing', 'The composer executable was not found.');
@@ -130,7 +145,7 @@ final class ComposerAuditProvider implements CheckProvider
     /**
      * @return list<string>
      */
-    private function command(bool $includeDev): array
+    private function command(bool $includeDev, string $root): array
     {
         $command = [
             'composer',
@@ -138,6 +153,7 @@ final class ComposerAuditProvider implements CheckProvider
             '--no-plugins',
             '--no-scripts',
             '--no-ansi',
+            '--working-dir='.$root,
             'audit',
             '--locked',
             '--format=json',
@@ -169,6 +185,39 @@ final class ComposerAuditProvider implements CheckProvider
             'COMPOSER_POLICY' => is_string($policy) && $policy !== '' ? $policy : null,
             'COMPOSER_AUDIT_ABANDONED' => is_string($abandoned) && $abandoned !== '' ? $abandoned : null,
         ];
+    }
+
+    /**
+     * @param  list<string>  $allowed
+     */
+    private function policyFactor(?string $value, array $allowed): string
+    {
+        if ($value === null || $value === '') {
+            return '';
+        }
+
+        return in_array($value, $allowed, true) ? $value : 'unrecognized';
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function processEnvironment(string $root): array
+    {
+        $environment = getenv();
+        $policy = $this->environment();
+
+        foreach (['COMPOSER_POLICY', 'COMPOSER_AUDIT_ABANDONED'] as $key) {
+            if ($policy[$key] === null) {
+                unset($environment[$key]);
+            } else {
+                $environment[$key] = $policy[$key];
+            }
+        }
+
+        $environment['COMPOSER'] = $root.DIRECTORY_SEPARATOR.'composer.json';
+
+        return $environment;
     }
 
     private function contents(string $root, string $name, string $code): ?string

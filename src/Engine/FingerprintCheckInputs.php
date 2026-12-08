@@ -32,6 +32,7 @@ final readonly class FingerprintCheckInputs
             $provider->revision(),
             $definition->options,
             $paths,
+            $provider->factors($context),
         );
     }
 }

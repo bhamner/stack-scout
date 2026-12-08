@@ -52,6 +52,11 @@ final class SyntheticProvider implements CheckProvider
         return $this->applicability;
     }
 
+    public function factors(CheckContext $context): array
+    {
+        return [];
+    }
+
     public function inputs(CheckContext $context): array
     {
         if (! array_key_exists('inputs', $context->definition->options)) {

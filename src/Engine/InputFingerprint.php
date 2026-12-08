@@ -10,13 +10,14 @@ use StackScout\Configuration\RelativePath;
 
 final readonly class InputFingerprint
 {
-    public const SCHEMA = 1;
+    public const SCHEMA = 2;
 
     private function __construct(public string $value) {}
 
     /**
      * @param  array<string, mixed>  $options
      * @param  list<string>  $paths
+     * @param  array<string, string>  $factors
      */
     public static function from(
         string $projectRoot,
@@ -25,6 +26,7 @@ final readonly class InputFingerprint
         string $providerRevision,
         array $options,
         array $paths,
+        array $factors = [],
     ): self {
         $root = self::root($projectRoot);
         $files = [];
@@ -35,6 +37,7 @@ final readonly class InputFingerprint
 
         $payload = [
             'check' => $checkId,
+            'factors' => self::normalize($factors),
             'files' => $files,
             'options' => self::normalize($options),
             'project' => $root,

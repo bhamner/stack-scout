@@ -20,16 +20,23 @@ final class SelectNpmFix
      */
     public function preferred(?string $installed, array $constraints, array $affectedRanges, array $fixedVersions, bool $breaking): ?string
     {
-        if ($breaking) {
+        if ($breaking || $constraints === []) {
             return null;
         }
 
-        return $this->fixes->preferred(
-            $installed,
-            $this->normalizeList($constraints),
-            $this->normalizeList($affectedRanges),
-            $fixedVersions,
-        );
+        $normalized = [];
+
+        foreach ($constraints as $constraint) {
+            $converted = $this->ranges->toComposer($constraint);
+
+            if ($converted === null || trim($converted) === '') {
+                return null;
+            }
+
+            $normalized[] = $converted;
+        }
+
+        return $this->fixes->preferred($installed, $normalized, $this->normalizeList($affectedRanges), $fixedVersions);
     }
 
     /**

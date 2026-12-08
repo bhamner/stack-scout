@@ -23,6 +23,14 @@ interface CheckProvider
      */
     public function inputs(CheckContext $context): array;
 
+    /**
+     * Non-secret values that change the result and are not project files.
+     * Credential material must not appear here.
+     *
+     * @return array<string, string>
+     */
+    public function factors(CheckContext $context): array;
+
     public function run(CheckContext $context): CheckResult;
 
     /**

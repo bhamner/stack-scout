@@ -1,0 +1,15 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "example-http": {
+      "name": "example-http",
+      "severity": "high",
+      "isDirect": true,
+      "via": ["example-missing"],
+      "effects": [],
+      "range": "*",
+      "nodes": ["node_modules/example-http"],
+      "fixAvailable": false
+    }
+  }
+}

@@ -18,5 +18,6 @@ final readonly class LockedNpmPackage
         public ?string $deprecated,
         public array $parents,
         public array $constraints,
+        public bool $constraintsEstablished,
     ) {}
 }

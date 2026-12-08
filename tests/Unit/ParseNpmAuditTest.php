@@ -26,7 +26,10 @@ it('reads an npm audit report version 2 document', function () {
         ->and($critical->affectedVersions)->toBe('>=1.0.0 <1.2.3')
         ->and($critical->aliases)->toBe(['CVE-2024-0001', 'GHSA-example-http'])
         ->and($critical->score)->toBe('9.8')
-        ->and($critical->fix->available)->toBeFalse();
+        ->and($critical->fix->available)->toBeFalse()
+        ->and($document->chains)->toHaveCount(1)
+        ->and($document->chains[0]->dependent)->toBe('example-http')
+        ->and($document->chains[0]->through)->toBe('example-logger');
 });
 
 it('rejects malformed, unsupported, and failed npm audit documents', function () {

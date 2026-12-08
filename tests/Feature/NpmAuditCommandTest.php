@@ -186,3 +186,43 @@ YAML);
         removeScout($root);
     }
 });
+
+it('refreshes a cached npm result when the registry changes and does not store credentials', function () {
+    $root = npmTree();
+    mkdir($root.'/bin');
+    $token = 'npm_secret_token_do_not_store';
+    file_put_contents($root.'/.npmrc', "registry=https://registry.example\n//registry.example/:_authToken={$token}\n");
+    file_put_contents($root.'/stack-scout.yaml', npmConfig());
+    $runner = new ScriptedProcessRunner(new ProcessResult(1, npmFixture('audit-findings.json'), '', false, false));
+    $application = new Application(
+        new ProviderRegistry([new NpmAuditProvider($runner, environment: ['HOME' => $root.'/home', 'PATH' => $root.'/bin'])]),
+        new FrozenClock(new DateTimeImmutable('2026-01-01T12:00:00Z')),
+        0,
+    );
+
+    try {
+        $first = runScout($application, 'check', $root, ['--format' => 'json']);
+        $cache = '';
+        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/.stack-scout', FilesystemIterator::SKIP_DOTS));
+
+        foreach ($iterator as $file) {
+            if ($file->isFile()) {
+                $contents = file_get_contents($file->getPathname());
+                $cache .= is_string($contents) ? $contents : '';
+            }
+        }
+
+        file_put_contents($root.'/.npmrc', "registry=https://registry.example\n//registry.example/:_authToken=npm_rotated_secret_token\n");
+        $rotated = runScout($application, 'check', $root, ['--format' => 'json']);
+        file_put_contents($root.'/.npmrc', "registry=https://other.example\n");
+        $moved = runScout($application, 'check', $root, ['--format' => 'json']);
+
+        expect($first['json']['checks'][0]['state'])->toBe('fresh')
+            ->and($cache)->not->toContain($token)
+            ->and($rotated['json']['checks'][0]['state'])->toBe('cached')
+            ->and($moved['json']['checks'][0]['state'])->toBe('fresh')
+            ->and($runner->runs)->toBe(2);
+    } finally {
+        removeScout($root);
+    }
+});

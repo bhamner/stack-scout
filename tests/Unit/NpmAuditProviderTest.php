@@ -7,6 +7,7 @@ use StackScout\Configuration\Duration;
 use StackScout\Configuration\Interval;
 use StackScout\Engine\CheckContext;
 use StackScout\Engine\Completeness;
+use StackScout\Engine\FingerprintCheckInputs;
 use StackScout\Engine\FrozenClock;
 use StackScout\Findings\Category;
 use StackScout\Findings\Severity;
@@ -68,7 +69,7 @@ it('normalizes an npm findings exit without treating it as a scanner failure', f
         expect($result->completeness)->toBe(Completeness::Complete)
             ->and($result->isClean())->toBeFalse()
             ->and($runner->runs)->toBe(1)
-            ->and($runner->commands[0])->toBe(['npm', '--ignore-scripts', 'audit', '--json', '--package-lock-only'])
+            ->and($runner->commands[0])->toBe(['npm', '--ignore-scripts', 'audit', '--json', '--package-lock-only', '--include=prod', '--include=dev', '--include=optional', '--include=peer', '--production=false', '--no-also'])
             ->and($runner->directories[0])->toBe(realpath($root))
             ->and($runner->timeouts[0])->toBe(30)
             ->and(file_get_contents($root.'/package-lock.json'))->toBe($before)
@@ -93,6 +94,7 @@ it('normalizes an npm findings exit without treating it as a scanner failure', f
             ->and($logger->resource->direct)->toBeFalse()
             ->and($logger->resource->version)->toBe('1.0.0')
             ->and($logger->remediation?->summary)->toContain('example-http')
+            ->and($logger->remediation?->summary)->toContain('Dependency chain: example-http depends on example-logger.')
             ->and($moderate->severity)->toBe(Severity::Medium)
             ->and($moderate->evidence->sourceSeverity)->toBe('moderate')
             ->and($tool->severity)->toBe(Severity::Low)
@@ -153,6 +155,7 @@ it('filters npm findings by direct scope and development dependencies', function
             'security.npm:1005:example-tool:3.1.0',
             'security.npm:deprecated:example-tool:3.1.0',
         ])
+            ->and($directRunner->commands[0])->toContain('--include=dev')
             ->and($directRunner->commands[0])->not->toContain('--omit=dev')
             ->and(array_map(fn ($finding) => $finding->id, $production->findings))->toBe([
                 'security.npm:1001:example-http:1.2.0',
@@ -160,7 +163,7 @@ it('filters npm findings by direct scope and development dependencies', function
                 'security.npm:1003:example-http:1.2.0',
                 'security.npm:GHSA-example-scope:@example/scoped:4.0.0',
             ])
-            ->and($prodRunner->commands[0])->toContain('--omit=dev');
+            ->and($prodRunner->commands[0])->toBe(['npm', '--ignore-scripts', 'audit', '--json', '--package-lock-only', '--omit=dev', '--include=prod', '--include=optional', '--include=peer', '--production=true', '--dev=false', '--no-also']);
     } finally {
         removeScout($root);
     }
@@ -258,10 +261,166 @@ it('describes the npm provider contract', function () {
         expect($provider->applicability(npmContext($root))->status->value)->toBe('inapplicable')
             ->and($provider->inputs(npmContext($root)))->toBe(['package.json', 'package-lock.json', 'npm-shrinkwrap.json'])
             ->and($provider->worksOffline())->toBeFalse()
-            ->and($provider->revision())->toBe('npm-audit-1')
+            ->and($provider->revision())->toBe('npm-audit-2')
             ->and(fn () => $provider->validateOptions(['token' => true]))->toThrow(InvalidArgumentException::class, 'Unknown option');
         file_put_contents($root.'/package.json', "{}\n");
         expect($provider->applicability(npmContext($root))->status->value)->toBe('applicable');
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('keeps dependency-chain remediation on the underlying advisory', function () {
+    $root = npmTree();
+    ['provider' => $provider] = npmProvider('audit-chain.json');
+    ['provider' => $directProvider] = npmProvider('audit-chain.json');
+    ['provider' => $missingProvider] = npmProvider('audit-chain-missing.json');
+
+    try {
+        $result = $provider->run(npmContext($root));
+        $ids = array_map(fn ($finding) => $finding->id, $result->findings);
+        $logger = null;
+
+        foreach ($result->findings as $finding) {
+            if ($finding->id === 'security.npm:3001:example-logger:1.0.0') {
+                $logger = $finding;
+            }
+        }
+
+        $directIds = array_map(
+            fn ($finding) => $finding->id,
+            $directProvider->run(npmContext($root, ['scope' => 'direct', 'include_dev' => true]))->findings,
+        );
+        $missing = $missingProvider->run(npmContext($root));
+
+        expect($result->completeness)->toBe(Completeness::Complete)
+            ->and($ids)->toContain('security.npm:3001:example-logger:1.0.0')
+            ->and($ids)->not->toContain('security.npm:3001:example-http:1.2.0')
+            ->and($logger?->remediation?->summary)->toContain('npm reports updating example-http to 1.2.4.')
+            ->and($directIds)->not->toContain('security.npm:3001:example-logger:1.0.0')
+            ->and($directIds)->not->toContain('security.npm:3001:example-http:1.2.0')
+            ->and($missing->completeness)->toBe(Completeness::Partial)
+            ->and($missing->diagnostics[0]->code)->toBe('scope_unresolved');
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('does not call a hoisted or shared upgrade compatible unless every relevant constraint is established', function () {
+    $conflict = npmTree('manifest-hoisted.json', 'lock-hoisted.json');
+    $compatible = npmTree('manifest-hoisted.json', 'lock-hoisted.json');
+    $git = npmTree('manifest-hoisted.json', 'lock-hoisted-git.json');
+    $peer = npmTree('manifest-hoisted.json', 'lock-hoisted-peer.json');
+    ['provider' => $conflictProvider] = npmProvider('audit-hoisted.json');
+    ['provider' => $compatibleProvider] = npmProvider('audit-hoisted-compatible.json');
+    ['provider' => $gitProvider] = npmProvider('audit-hoisted-compatible.json');
+    ['provider' => $peerProvider] = npmProvider('audit-hoisted-compatible.json');
+
+    try {
+        $blocked = $conflictProvider->run(npmContext($conflict))->findings[0];
+        $allowed = $compatibleProvider->run(npmContext($compatible))->findings[0];
+        $unresolved = $gitProvider->run(npmContext($git))->findings[0];
+        $pinned = $peerProvider->run(npmContext($peer))->findings[0];
+
+        expect($blocked->remediation?->preferredVersion)->toBeNull()
+            ->and($blocked->remediation?->summary)->not->toContain('Verified compatible release')
+            ->and($allowed->remediation?->preferredVersion)->toBe('1.2.1')
+            ->and($unresolved->remediation?->preferredVersion)->toBeNull()
+            ->and($unresolved->remediation?->summary)->not->toContain('Verified compatible release')
+            ->and($pinned->remediation?->preferredVersion)->toBeNull();
+    } finally {
+        removeScout($conflict);
+        removeScout($compatible);
+        removeScout($git);
+        removeScout($peer);
+    }
+});
+
+it('strips inherited npm configuration that would reduce audit coverage', function () {
+    $root = npmTree();
+    mkdir($root.'/bin');
+    $token = 'npm_secret_token_do_not_store';
+    $runner = new ScriptedProcessRunner(new ProcessResult(1, npmFixture('audit-findings.json'), '', false, false));
+    $environment = [
+        'HOME' => $root.'/home',
+        'NODE_ENV' => 'production',
+        'PATH' => $root.'/bin',
+        'npm_config_omit' => 'dev',
+        'npm_config_production' => 'true',
+        'npm_config_registry' => 'https://user:'.$token.'@registry.example',
+        'npm_config_workspace' => 'packages/web',
+    ];
+    $provider = new NpmAuditProvider($runner, environment: $environment);
+
+    try {
+        $provider->run(npmContext($root, ['scope' => 'all', 'include_dev' => true]));
+        $passed = $runner->environments[0] ?? [];
+        $factors = implode("\n", $provider->factors(npmContext($root)));
+
+        expect($passed)->not->toHaveKey('NODE_ENV')
+            ->and($passed)->not->toHaveKey('npm_config_omit')
+            ->and($passed)->not->toHaveKey('npm_config_production')
+            ->and($passed)->not->toHaveKey('npm_config_workspace')
+            ->and($passed['npm_config_registry'] ?? null)->toBe('https://user:'.$token.'@registry.example')
+            ->and($runner->commands[0])->toContain('--include=dev')
+            ->and($factors)->not->toContain($token)
+            ->and($factors)->toContain('https://registry.example');
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('invalidates the npm fingerprint for registry settings and not for authentication tokens', function () {
+    $root = npmTree();
+    mkdir($root.'/bin');
+    $token = 'npm_secret_token_do_not_store';
+    $environment = ['HOME' => $root.'/home', 'PATH' => $root.'/bin', 'npm_config_registry' => 'https://registry.example'];
+    $fingerprints = new FingerprintCheckInputs(new FrozenClock(new DateTimeImmutable('2026-01-01T12:00:00Z')));
+    $definition = npmContext($root)->definition;
+    $hash = function (array $env) use ($root, $fingerprints, $definition): string {
+        $provider = new NpmAuditProvider(new ScriptedProcessRunner(new ProcessResult(0, '', '', false, false)), environment: $env);
+
+        return $fingerprints->hash($root, $definition, $provider)->value;
+    };
+
+    try {
+        file_put_contents($root.'/.npmrc', "registry=https://registry.example\n//registry.example/:_authToken={$token}\n");
+        $withToken = $hash($environment);
+        file_put_contents($root.'/.npmrc', "registry=https://registry.example\n//registry.example/:_authToken=npm_rotated_secret_token\n");
+        $rotated = $hash($environment);
+        file_put_contents($root.'/.npmrc', "registry=https://other.example\n");
+        $moved = $hash($environment);
+        $registryEnv = $environment;
+        $registryEnv['npm_config_registry'] = 'https://other.example';
+        $registryChanged = $hash($registryEnv);
+        $outside = sys_get_temp_dir().'/stack-scout-'.bin2hex(random_bytes(4));
+        mkdir($outside);
+        file_put_contents($outside.'/secret', "_authToken={$token}\n");
+        unlink($root.'/.npmrc');
+        symlink($outside.'/secret', $root.'/.npmrc');
+        $provider = new NpmAuditProvider(new ScriptedProcessRunner(new ProcessResult(0, '', '', false, false)), environment: $environment);
+
+        expect($rotated)->toBe($withToken)
+            ->and($moved)->not->toBe($withToken)
+            ->and($registryChanged)->not->toBe($withToken)
+            ->and(fn () => $provider->factors(npmContext($root)))->toThrow(InvalidArgumentException::class, 'inside the project');
+    } finally {
+        removeScout($root);
+        removeScout($outside ?? '');
+    }
+});
+
+it('reports incomplete coverage when npm workspace configuration filters the audit', function () {
+    $root = npmTree('manifest.json', 'lock-minimal.json');
+    file_put_contents($root.'/.npmrc', "workspace=packages/web\n");
+    ['provider' => $provider] = npmProvider('audit-clean.json', 0);
+
+    try {
+        $result = $provider->run(npmContext($root));
+
+        expect($result->completeness)->toBe(Completeness::Partial)
+            ->and($result->isClean())->toBeFalse()
+            ->and($result->diagnostics[0]->code)->toBe('npm_workspace_filter');
     } finally {
         removeScout($root);
     }

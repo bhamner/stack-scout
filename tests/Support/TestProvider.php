@@ -58,6 +58,11 @@ final class TestProvider implements CheckProvider
         return $this->inputs;
     }
 
+    public function factors(CheckContext $context): array
+    {
+        return [];
+    }
+
     public function run(CheckContext $context): CheckResult
     {
         $this->runs++;

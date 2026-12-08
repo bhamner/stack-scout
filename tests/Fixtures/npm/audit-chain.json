@@ -1,0 +1,39 @@
+{
+  "auditReportVersion": 2,
+  "vulnerabilities": {
+    "example-http": {
+      "name": "example-http",
+      "severity": "high",
+      "isDirect": true,
+      "via": ["example-logger"],
+      "effects": [],
+      "range": "*",
+      "nodes": ["node_modules/example-http"],
+      "fixAvailable": {
+        "name": "example-http",
+        "version": "1.2.4",
+        "isSemVerMajor": false
+      }
+    },
+    "example-logger": {
+      "name": "example-logger",
+      "severity": "high",
+      "isDirect": true,
+      "via": [
+        {
+          "source": 3001,
+          "name": "example-logger",
+          "dependency": "example-logger",
+          "title": "Logger prototype pollution",
+          "url": "https://github.com/advisories/GHSA-example-logger",
+          "severity": "high",
+          "range": "<2.0.0"
+        }
+      ],
+      "effects": ["example-http"],
+      "range": "<2.0.0",
+      "nodes": ["node_modules/example-http/node_modules/example-logger"],
+      "fixAvailable": false
+    }
+  }
+}

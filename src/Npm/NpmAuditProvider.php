@@ -20,12 +20,17 @@ final class NpmAuditProvider implements CheckProvider
 {
     public const ID = 'npm-audit';
 
-    public const REVISION = 'npm-audit-1';
+    public const REVISION = 'npm-audit-2';
 
+    /**
+     * @param  array<string, string>|null  $environment
+     */
     public function __construct(
         private readonly ProcessRunner $processes = new ProcOpenRunner,
         private readonly ParseNpmAudit $parser = new ParseNpmAudit,
         private readonly BuildNpmFindings $findings = new BuildNpmFindings,
+        private readonly ?array $environment = null,
+        private readonly NpmAuditEnvironment $invocation = new NpmAuditEnvironment,
     ) {}
 
     public function id(): string
@@ -57,6 +62,11 @@ final class NpmAuditProvider implements CheckProvider
     public function inputs(CheckContext $context): array
     {
         return ['package.json', 'package-lock.json', 'npm-shrinkwrap.json'];
+    }
+
+    public function factors(CheckContext $context): array
+    {
+        return $this->invocation->factors($context->projectRoot, $this->environment());
     }
 
     public function validateOptions(array $options): void
@@ -101,8 +111,21 @@ final class NpmAuditProvider implements CheckProvider
         }
 
         $inventory = (new ReadNpmLock)->read($lock, $manifest);
+        $environment = $this->environment();
+
+        try {
+            $workspaceLimited = $this->invocation->workspaceLimited($context->projectRoot, $environment);
+        } catch (InvalidArgumentException $exception) {
+            return $this->unavailable($options, 'npm_config_invalid', $exception->getMessage());
+        }
+
         $timeout = $context->deadline->getTimestamp() - $context->now->getTimestamp();
-        $result = $this->processes->run($this->command($options->includeDev), $context->projectRoot, max(1, $timeout));
+        $result = $this->processes->run(
+            $this->invocation->command($options->includeDev),
+            $context->projectRoot,
+            max(1, $timeout),
+            $this->invocation->processEnvironment($environment),
+        );
 
         if ($result->notFound) {
             return $this->unavailable($options, 'npm_missing', 'The npm executable was not found.');
@@ -122,21 +145,31 @@ final class NpmAuditProvider implements CheckProvider
             return $this->unavailable($options, 'npm_failed', 'npm audit did not return a JSON result.');
         }
 
-        return $this->findings->build($context, $options, $inventory, $this->parser->parse($stdout));
+        $built = $this->findings->build($context, $options, $inventory, $this->parser->parse($stdout));
+
+        if (! $workspaceLimited) {
+            return $built;
+        }
+
+        return new CheckResult(
+            Completeness::Partial,
+            $built->findings,
+            new Coverage($options->scope, $options->includeDev, false),
+            [...$built->diagnostics, new Diagnostic('npm_workspace_filter', 'npm workspace configuration limits this audit, so coverage is incomplete.')],
+            $built->source,
+        );
     }
 
     /**
-     * @return list<string>
+     * @return array<string, string>
      */
-    private function command(bool $includeDev): array
+    private function environment(): array
     {
-        $command = ['npm', '--ignore-scripts', 'audit', '--json', '--package-lock-only'];
-
-        if (! $includeDev) {
-            $command[] = '--omit=dev';
+        if ($this->environment !== null) {
+            return $this->environment;
         }
 
-        return $command;
+        return getenv();
     }
 
     private function lockName(string $root): ?string

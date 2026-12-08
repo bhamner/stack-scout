@@ -8,6 +8,7 @@ use StackScout\Configuration\Duration;
 use StackScout\Configuration\Interval;
 use StackScout\Engine\CheckContext;
 use StackScout\Engine\Completeness;
+use StackScout\Engine\FingerprintCheckInputs;
 use StackScout\Engine\FrozenClock;
 use StackScout\Engine\Scope;
 use StackScout\Findings\Category;
@@ -70,8 +71,9 @@ it('normalizes a composer 2.4 findings exit without treating it as a scanner fai
             ->and($result->isClean())->toBeFalse()
             ->and($runner->runs)->toBe(1)
             ->and($runner->commands[0])->toBe([
-                'composer', '--no-interaction', '--no-plugins', '--no-scripts', '--no-ansi', 'audit', '--locked', '--format=json',
+                'composer', '--no-interaction', '--no-plugins', '--no-scripts', '--no-ansi', '--working-dir='.realpath($root), 'audit', '--locked', '--format=json',
             ])
+            ->and($runner->environments[0]['COMPOSER'] ?? null)->toBe(realpath($root).DIRECTORY_SEPARATOR.'composer.json')
             ->and($runner->directories[0])->toBe(realpath($root))
             ->and($runner->timeouts[0])->toBe(30)
             ->and($ids)->toBe([
@@ -266,12 +268,58 @@ it('applies only when a composer manifest is inside the project', function () {
         expect($provider->applicability(composerContext($root))->status->value)->toBe('inapplicable')
             ->and($provider->inputs(composerContext($root)))->toBe(['composer.json', 'composer.lock'])
             ->and($provider->worksOffline())->toBeFalse()
-            ->and($provider->revision())->toBe('composer-audit-1')
+            ->and($provider->revision())->toBe('composer-audit-2')
             ->and(fn () => $provider->validateOptions(['scope' => 'all', 'token' => 'secret']))->toThrow(InvalidArgumentException::class, 'Unknown option');
 
         file_put_contents($root.'/composer.json', "{}\n");
 
         expect($provider->applicability(composerContext($root))->status->value)->toBe('applicable');
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('audits the fingerprinted composer files when COMPOSER points elsewhere', function () {
+    $root = composerTree();
+    $previous = getenv('COMPOSER');
+    putenv('COMPOSER=/tmp/not-this-project/composer.json');
+    ['provider' => $provider, 'runner' => $runner] = composerProvider('audit-2.4-clean.json', 0);
+
+    try {
+        $provider->run(composerContext($root));
+        $environment = $runner->environments[0] ?? [];
+
+        expect($environment['COMPOSER'] ?? null)->toBe(realpath($root).DIRECTORY_SEPARATOR.'composer.json')
+            ->and($runner->commands[0])->toContain('--working-dir='.realpath($root))
+            ->and($environment)->not->toHaveKey('COMPOSER_POLICY');
+    } finally {
+        if ($previous === false) {
+            putenv('COMPOSER');
+        } else {
+            putenv('COMPOSER='.$previous);
+        }
+
+        removeScout($root);
+    }
+});
+
+it('changes the composer fingerprint when audit policy environment changes without storing secrets', function () {
+    $root = composerTree();
+    $fingerprints = new FingerprintCheckInputs(new FrozenClock(new DateTimeImmutable('2026-01-01T12:00:00Z')));
+    $definition = composerContext($root)->definition;
+    $base = new ComposerAuditProvider(new ScriptedProcessRunner(new ProcessResult(0, '', '', false, false)), ['COMPOSER_POLICY' => null, 'COMPOSER_AUDIT_ABANDONED' => null]);
+    $changed = new ComposerAuditProvider(new ScriptedProcessRunner(new ProcessResult(0, '', '', false, false)), ['COMPOSER_POLICY' => 'off', 'COMPOSER_AUDIT_ABANDONED' => 'ignore']);
+    $secret = new ComposerAuditProvider(new ScriptedProcessRunner(new ProcessResult(0, '', '', false, false)), ['COMPOSER_POLICY' => 'ghp_secret_token_value', 'COMPOSER_AUDIT_ABANDONED' => null]);
+    $otherSecret = new ComposerAuditProvider(new ScriptedProcessRunner(new ProcessResult(0, '', '', false, false)), ['COMPOSER_POLICY' => 'npm_other_secret_token', 'COMPOSER_AUDIT_ABANDONED' => null]);
+
+    try {
+        $first = $fingerprints->hash($root, $definition, $base)->value;
+        $second = $fingerprints->hash($root, $definition, $changed)->value;
+
+        expect($second)->not->toBe($first)
+            ->and($fingerprints->hash($root, $definition, $secret)->value)->toBe($fingerprints->hash($root, $definition, $otherSecret)->value)
+            ->and(implode("\n", $secret->factors(composerContext($root))))->not->toContain('ghp_secret_token_value')
+            ->and($secret->factors(composerContext($root))['composer_policy'])->toBe('unrecognized');
     } finally {
         removeScout($root);
     }

@@ -8,7 +8,7 @@ final class ProcOpenRunner implements ProcessRunner
 {
     public const MAX_BYTES = 1048576;
 
-    public function run(array $command, string $workingDirectory, int $timeoutSeconds): ProcessResult
+    public function run(array $command, string $workingDirectory, int $timeoutSeconds, ?array $environment = null): ProcessResult
     {
         if ($command === [] || $timeoutSeconds < 1 || ! is_dir($workingDirectory)) {
             return new ProcessResult(127, '', '', false, true);
@@ -22,7 +22,7 @@ final class ProcOpenRunner implements ProcessRunner
                 0 => ['pipe', 'r'],
                 1 => ['pipe', 'w'],
                 2 => ['pipe', 'w'],
-            ], $pipes, $workingDirectory, null, ['bypass_shell' => true]);
+            ], $pipes, $workingDirectory, $environment, ['bypass_shell' => true]);
         } finally {
             restore_error_handler();
         }

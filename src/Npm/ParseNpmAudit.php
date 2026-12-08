@@ -27,7 +27,9 @@ final class ParseNpmAudit
             throw new NpmScanFailure('npm_output_invalid', 'npm audit output did not match a supported result.');
         }
 
-        return new NpmAuditDocument($this->advisories($document['vulnerabilities']));
+        $parsed = $this->advisories($document['vulnerabilities']);
+
+        return new NpmAuditDocument($parsed['advisories'], $parsed['chains']);
     }
 
     /**
@@ -64,7 +66,7 @@ final class ParseNpmAudit
     }
 
     /**
-     * @return list<RawNpmAdvisory>
+     * @return array{advisories: list<RawNpmAdvisory>, chains: list<NpmDependencyChain>}
      */
     private function advisories(mixed $value): array
     {
@@ -73,7 +75,7 @@ final class ParseNpmAudit
         }
 
         if ($value === []) {
-            return [];
+            return ['advisories' => [], 'chains' => []];
         }
 
         if (array_is_list($value)) {
@@ -81,22 +83,29 @@ final class ParseNpmAudit
         }
 
         $advisories = [];
+        $chains = [];
 
         foreach ($value as $name => $entry) {
             if (! is_string($name)) {
                 throw new NpmScanFailure('npm_output_invalid', 'npm audit output did not match a supported result.');
             }
 
-            foreach ($this->vulnerability($name, $entry) as $advisory) {
+            $parsed = $this->vulnerability($name, $entry);
+
+            foreach ($parsed['advisories'] as $advisory) {
                 $advisories[] = $advisory;
+            }
+
+            foreach ($parsed['chains'] as $chain) {
+                $chains[] = $chain;
             }
         }
 
-        return $advisories;
+        return ['advisories' => $advisories, 'chains' => $chains];
     }
 
     /**
-     * @return list<RawNpmAdvisory>
+     * @return array{advisories: list<RawNpmAdvisory>, chains: list<NpmDependencyChain>}
      */
     private function vulnerability(string $name, mixed $entry): array
     {
@@ -110,16 +119,23 @@ final class ParseNpmAudit
         }
 
         $advisories = [];
+        $chains = [];
 
         foreach ($vulnerability['via'] as $via) {
             if (is_string($via)) {
+                if (! NpmPackageName::isPackage($via)) {
+                    throw new NpmScanFailure('npm_output_invalid', 'npm audit output did not match a supported result.');
+                }
+
+                $chains[] = new NpmDependencyChain($package, $via, $fix);
+
                 continue;
             }
 
             $advisories[] = $this->advisory($package, $via, $nodes, $fix);
         }
 
-        return $advisories;
+        return ['advisories' => $advisories, 'chains' => $chains];
     }
 
     /**

@@ -29,6 +29,17 @@ final class BuildNpmFindings
         $limitations = [];
         $unresolved = false;
         $seen = [];
+        $advisoryPackages = [];
+
+        foreach ($document->advisories as $advisory) {
+            $advisoryPackages[$advisory->package] = true;
+        }
+
+        foreach ($document->chains as $chain) {
+            if (! isset($advisoryPackages[$chain->through])) {
+                $unresolved = true;
+            }
+        }
 
         foreach ($document->advisories as $advisory) {
             foreach ($this->targets($inventory, $advisory, $unresolved) as $target) {
@@ -36,7 +47,7 @@ final class BuildNpmFindings
                     continue;
                 }
 
-                $finding = $this->vulnerability($context, $document, $advisory, $target);
+                $finding = $this->vulnerability($context, $document, $advisory, $target, $document->chains);
                 $seen[$finding->id] ??= $finding;
             }
         }
@@ -129,7 +140,10 @@ final class BuildNpmFindings
         return true;
     }
 
-    private function vulnerability(CheckContext $context, NpmAuditDocument $document, RawNpmAdvisory $advisory, LockedNpmPackage $target): Finding
+    /**
+     * @param  list<NpmDependencyChain>  $chains
+     */
+    private function vulnerability(CheckContext $context, NpmAuditDocument $document, RawNpmAdvisory $advisory, LockedNpmPackage $target, array $chains): Finding
     {
         $ranges = [];
         $named = [];
@@ -154,7 +168,7 @@ final class BuildNpmFindings
         $breaking = $advisory->fix->name === $advisory->package && $advisory->fix->semverMajor === true;
         $preferred = null;
 
-        if (! $missingRange) {
+        if ($target->constraintsEstablished && ! $missingRange) {
             $preferred = $this->fixes->preferred($target->version, $target->constraints, $ranges, $named, $breaking);
         }
 
@@ -171,7 +185,7 @@ final class BuildNpmFindings
             $advisory->title,
             new Evidence($advisory->advisoryId, $this->aliases($advisory), $sourceSeverity, $advisory->score, $advisory->vector, $advisory->affectedVersions),
             new Source('npm', $this->url($advisory->url) ?? $this->advisoryUrl($advisory->advisoryId)),
-            new Remediation($this->summary($target, $advisory, $preferred), $fixed, $preferred),
+            new Remediation($this->summary($target, $advisory, $preferred, $chains), $fixed, $preferred),
             $advisory->advisoryId,
         );
     }
@@ -229,7 +243,10 @@ final class BuildNpmFindings
         );
     }
 
-    private function summary(LockedNpmPackage $target, RawNpmAdvisory $advisory, ?string $preferred): string
+    /**
+     * @param  list<NpmDependencyChain>  $chains
+     */
+    private function summary(LockedNpmPackage $target, RawNpmAdvisory $advisory, ?string $preferred, array $chains): string
     {
         if ($target->direct === true) {
             $where = 'Direct dependency.';
@@ -245,7 +262,52 @@ final class BuildNpmFindings
             ? 'Affected versions were not reported.'
             : 'Affected versions: '.$advisory->affectedVersions.'.';
 
-        return $where.' '.$range.' '.$this->fixSummary($advisory, $preferred).'.';
+        $chain = $this->chainSummary($advisory, $chains);
+
+        return $where.' '.$range.' '.$this->fixSummary($advisory, $preferred).'.'.($chain === '' ? '' : ' '.$chain);
+    }
+
+    /**
+     * @param  list<NpmDependencyChain>  $chains
+     */
+    private function chainSummary(RawNpmAdvisory $advisory, array $chains): string
+    {
+        $notes = [];
+
+        foreach ($chains as $chain) {
+            if ($chain->through !== $advisory->package) {
+                continue;
+            }
+
+            $notes[$chain->dependent] = $this->chainNote($chain);
+        }
+
+        if ($notes === []) {
+            return '';
+        }
+
+        ksort($notes);
+
+        return 'Dependency chain: '.implode(' ', array_slice(array_values($notes), 0, 3));
+    }
+
+    private function chainNote(NpmDependencyChain $chain): string
+    {
+        $note = $chain->dependent.' depends on '.$chain->through.'.';
+
+        if ($chain->fix->name === $chain->dependent && $chain->fix->version !== null) {
+            if ($chain->fix->semverMajor === true) {
+                return $note.' npm reports a breaking upgrade of '.$chain->dependent.' to '.$chain->fix->version.'.';
+            }
+
+            return $note.' npm reports updating '.$chain->dependent.' to '.$chain->fix->version.'.';
+        }
+
+        if ($chain->fix->present && ! $chain->fix->available) {
+            return $note.' npm does not report a fix for '.$chain->dependent.'.';
+        }
+
+        return $note.' A chain remediation was not verified.';
     }
 
     private function fixSummary(RawNpmAdvisory $advisory, ?string $preferred): string

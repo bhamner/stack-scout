@@ -26,14 +26,20 @@ final class ScriptedProcessRunner implements ProcessRunner
      */
     public array $timeouts = [];
 
+    /**
+     * @var list<array<string, string>|null>
+     */
+    public array $environments = [];
+
     public function __construct(private readonly ProcessResult $result) {}
 
-    public function run(array $command, string $workingDirectory, int $timeoutSeconds): ProcessResult
+    public function run(array $command, string $workingDirectory, int $timeoutSeconds, ?array $environment = null): ProcessResult
     {
         $this->runs++;
         $this->commands[] = $command;
         $this->directories[] = $workingDirectory;
         $this->timeouts[] = $timeoutSeconds;
+        $this->environments[] = $environment;
 
         return $this->result;
     }

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace StackScout\Npm;
 
+use Composer\Semver\VersionParser;
 use JsonException;
+use UnexpectedValueException;
 
 final class ReadNpmLock
 {
@@ -60,6 +62,7 @@ final class ReadNpmLock
         }
 
         ksort($rootConstraints);
+        $resolved = $this->resolvedConstraints($installed, $constraintsByPath, $entries);
         $topLevel = [];
 
         foreach ($installed as $package) {
@@ -75,9 +78,9 @@ final class ReadNpmLock
             $identity = $package['name']."\0".$package['version'];
             $paths[$package['path']] = $identity;
             $parentPath = $this->parentPath($package['path']);
-            $constraints = $this->constraints($package, $parentPath, $constraintsByPath, $rootConstraints);
             $parent = $parentPath === '' ? null : $this->nameAt($parentPath, $installed);
             $direct = $this->direct($package, $rootConstraints, $constraintsByPath, isset($topLevel[$package['name']]));
+            $incoming = $resolved[$package['path']];
 
             if (! isset($merged[$identity])) {
                 $merged[$identity] = [
@@ -87,7 +90,8 @@ final class ReadNpmLock
                     'direct' => $direct,
                     'deprecated' => $package['deprecated'],
                     'parents' => $parent === null ? [] : [$parent => $parent],
-                    'constraints' => array_fill_keys($constraints, true),
+                    'constraints' => array_fill_keys($incoming['constraints'], true),
+                    'established' => $incoming['established'],
                 ];
 
                 continue;
@@ -95,6 +99,7 @@ final class ReadNpmLock
 
             $merged[$identity]['dev'] = $merged[$identity]['dev'] && $package['dev'];
             $merged[$identity]['direct'] = $this->mergeDirect($merged[$identity]['direct'], $direct);
+            $merged[$identity]['established'] = $merged[$identity]['established'] && $incoming['established'];
 
             if ($merged[$identity]['deprecated'] === null) {
                 $merged[$identity]['deprecated'] = $package['deprecated'];
@@ -104,7 +109,7 @@ final class ReadNpmLock
                 $merged[$identity]['parents'][$parent] = $parent;
             }
 
-            foreach ($constraints as $constraint) {
+            foreach ($incoming['constraints'] as $constraint) {
                 $merged[$identity]['constraints'][$constraint] = true;
             }
         }
@@ -124,6 +129,7 @@ final class ReadNpmLock
                 $package['deprecated'],
                 $parents,
                 $constraints,
+                $package['established'] && $constraints !== [],
             );
         }
 
@@ -131,32 +137,132 @@ final class ReadNpmLock
     }
 
     /**
-     * @param  array{path: string, name: string, version: string, dev: bool, deprecated: ?string, top: bool}  $package
+     * @param  list<array{path: string, name: string, version: string, dev: bool, deprecated: ?string, top: bool}>  $installed
      * @param  array<string, array<string, string>>  $constraintsByPath
-     * @param  array<string, string>  $rootConstraints
-     * @return list<string>
+     * @param  array<string, array<string, mixed>>  $entries
+     * @return array<string, array{constraints: list<string>, established: bool}>
      */
-    private function constraints(array $package, string $parentPath, array $constraintsByPath, array $rootConstraints): array
+    private function resolvedConstraints(array $installed, array $constraintsByPath, array $entries): array
     {
-        if ($parentPath !== '') {
-            $constraint = $constraintsByPath[$parentPath][$package['name']] ?? null;
+        $present = [];
 
-            return is_string($constraint) ? [$constraint] : [];
+        foreach ($installed as $package) {
+            $present[$package['path']] = true;
         }
 
-        if (isset($rootConstraints[$package['name']])) {
-            return [$rootConstraints[$package['name']]];
-        }
+        /** @var list<array{0: string, 1: string, 2: string}> $edges */
+        $edges = [];
 
-        $constraints = [];
-
-        foreach ($constraintsByPath as $path => $requirements) {
-            if ($path !== '' && ! str_contains($path, 'node_modules/') && isset($requirements[$package['name']])) {
-                $constraints[$requirements[$package['name']]] = $requirements[$package['name']];
+        foreach ($constraintsByPath as $from => $requirements) {
+            foreach ($requirements as $name => $constraint) {
+                $edges[] = [$from, $name, $constraint];
             }
         }
 
-        return array_values($constraints);
+        foreach ($entries as $path => $entry) {
+            if (array_key_exists('link', $entry) && $entry['link'] === true) {
+                continue;
+            }
+
+            foreach ($this->fieldRequirements($entry, 'peerDependencies') as $name => $constraint) {
+                $edges[] = [$path, $name, $constraint];
+            }
+        }
+
+        $constraints = [];
+        $established = [];
+
+        foreach ($edges as [$from, $name, $constraint]) {
+            $resolved = $this->resolve($from, $name, $present);
+
+            if ($resolved === null) {
+                continue;
+            }
+
+            if (! $this->comparable($constraint)) {
+                $established[$resolved] = false;
+
+                continue;
+            }
+
+            $constraints[$resolved][$constraint] = $constraint;
+
+            if (! array_key_exists($resolved, $established)) {
+                $established[$resolved] = true;
+            }
+        }
+
+        $resolved = [];
+
+        foreach (array_keys($present) as $path) {
+            $values = array_values($constraints[$path] ?? []);
+            sort($values);
+            $resolved[$path] = [
+                'constraints' => $values,
+                'established' => ($established[$path] ?? false) === true && $values !== [],
+            ];
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param  array<string, true>  $installed
+     */
+    private function resolve(string $from, string $name, array $installed): ?string
+    {
+        $directory = $from;
+
+        while (true) {
+            $candidate = ($directory === '' ? 'node_modules/' : $directory.'/node_modules/').$name;
+
+            if (isset($installed[$candidate])) {
+                return $candidate;
+            }
+
+            if ($directory === '') {
+                return null;
+            }
+
+            $slash = strrpos($directory, '/');
+            $directory = $slash === false ? '' : substr($directory, 0, $slash);
+        }
+    }
+
+    private function comparable(string $constraint): bool
+    {
+        $constraint = trim($constraint);
+
+        if ($constraint === '' || preg_match('/^[A-Za-z][A-Za-z0-9+.-]*:/', $constraint) === 1) {
+            return false;
+        }
+
+        $normalized = (new NormalizeNpmRange)->toComposer($constraint);
+
+        if ($normalized === null || trim($normalized) === '') {
+            return false;
+        }
+
+        try {
+            (new VersionParser)->parseConstraints($normalized);
+
+            return true;
+        } catch (UnexpectedValueException) {
+            return false;
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $entry
+     * @return array<string, string>
+     */
+    private function fieldRequirements(array $entry, string $field): array
+    {
+        if (! array_key_exists($field, $entry) || $entry[$field] === null) {
+            return [];
+        }
+
+        return $this->requirementMap($entry[$field], 'npm_lock_invalid');
     }
 
     /**
