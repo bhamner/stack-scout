@@ -2,6 +2,8 @@
 
 Stack Scout is a local-first application health check CLI. It runs the checks that are due and reports a concise, actionable result, without a Laravel application, database, account, or hosted service.
 
+**Collect comprehensively. Report selectively.** Scans normalize every finding; human output respects `policy.report_on`, groups advisories by package, and keeps JSON complete for tooling.
+
 `init` writes `stack-scout.yaml`. When `composer.json` or `composer.lock` is present, it enables `security.composer`. When `package.json`, `package-lock.json`, or `npm-shrinkwrap.json` is present, it enables `security.npm`. Each check runs a read-only audit and caches the result for 24 hours. Model checks are not implemented, so they are not enabled. A successful run is not a guarantee that the application is secure.
 
 Add `.stack-scout/` to `.gitignore`. `init` prints that reminder and does not edit the ignore file for you. `init` does not overwrite an existing `stack-scout.yaml`.
@@ -44,6 +46,88 @@ composer check
 ```
 
 `composer check` runs the test, static analysis, and formatting scripts. Tests are offline and do not call external services.
+
+## Output
+
+`check` and `status` share the same renderers. Exit codes come from `policy.fail_on` and incomplete-coverage rules; they do not change with output mode.
+
+| Mode | Flag | Use |
+|------|------|-----|
+| Default | _(none)_ | Grouped packages, severity counts, upgrade hints, check health, one-line summary |
+| Quiet | `-q` / `--quiet` | Actionable findings and coverage failures only; ideal for agents and CI logs |
+| Verbose | `-v` | Per-advisory detail, remediation, and safe diagnostics (`-vv` for more Symfony verbosity) |
+| JSON | `--format=json` | Full structured report; no ANSI; not combinable with quiet |
+
+### Before and after (illustrative)
+
+**Default — before** (one line per advisory):
+
+```text
+critical  Example vulnerable dependency
+example/http-client 1.2.0
+security.composer:CVE-2024-1:example/http-client:1.2.0
+observed 2026-01-01T12:00:00Z  fresh
+Review the affected range; use a verified fixed release.
+
+high  Example vulnerable dependency
+example/http-client 1.2.0
+...
+applicable 1, executed 1, cached 0, incomplete 0, blocking 1
+```
+
+**Default — after** (`report_on: critical`):
+
+```text
+critical  example/http-client@1.2.0  critical×1  security.composer
+  upgrade → 1.2.3 (compatible release)
+
+security.composer · fresh · ran 12:00 UTC
+
+1 blocking · 1 shown at critical+ · 1 run · 0 cached · exit 1
+```
+
+**Quiet — after** (clean):
+
+```text
+OK — no reportable findings at critical+
+```
+
+**Quiet — after** (actionable):
+
+```text
+critical  example/http-client@1.2.0  critical×1
+  upgrade → 1.2.3 (compatible release)
+  CVE-2024-1  https://github.com/advisories/GHSA-xxxx
+
+1 blocking · 1 shown at critical+ · exit 1
+```
+
+**Verbose — after** (excerpt):
+
+```text
+critical  example/http-client@1.2.0  critical×1 high×1  security.composer
+  upgrade → 1.2.3 (compatible release)
+  security.composer:CVE-2024-1:example/http-client:1.2.0
+  Example vulnerable dependency
+  advisory CVE-2024-1
+  https://github.com/advisories/GHSA-xxxx
+  advisory fix 1.2.3, 2.0.0
+  preferred 1.2.3
+```
+
+**JSON — unchanged contract** (all findings, including below `report_on`):
+
+```json
+{
+  "findings": [
+    { "id": "security.composer:CVE-2024-1:example/http-client:1.2.0", "severity": "critical" },
+    { "id": "security.composer:CVE-2024-2:example/http-client:1.2.0", "severity": "high" }
+  ],
+  "policy": { "fail_on": "critical", "exit_code": 1 }
+}
+```
+
+Lower-severity advisories omitted from default text appear in the summary line (`N advisories below critical`) and in JSON. Use `-v` to list them in the terminal.
 
 ## Composer audit
 

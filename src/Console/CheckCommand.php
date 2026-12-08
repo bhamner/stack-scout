@@ -64,8 +64,11 @@ final class CheckCommand extends Command
         $verbose = $output->isVerbose();
         $rendered = $options->format === 'json'
             ? (new RenderJsonReport)->render($report, $verbose)
-            : (new RenderTextReport)->render($report, $output->isQuiet(), $verbose);
-        $output->write($rendered, false, OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET);
+            : (new RenderTextReport($output->isDecorated()))->render($report, $output->isQuiet(), $verbose);
+        $flags = $options->format === 'json'
+            ? OutputInterface::OUTPUT_RAW | OutputInterface::VERBOSITY_QUIET
+            : OutputInterface::VERBOSITY_QUIET;
+        $output->write($rendered, false, $flags);
 
         return $report->policy->exitCode;
     }

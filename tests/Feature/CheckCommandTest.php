@@ -367,7 +367,7 @@ it('shows unknown severity and hides a non-actionable finding in text output', f
     $root = scoutRoot();
     writeScout($root, scoutConfig(failOn: 'none'));
     $unknown = SampleFinding::make(rule: 'UNKNOWN-1', severity: Severity::Unknown);
-    $low = SampleFinding::make(rule: 'LOW-1', severity: Severity::Low, version: '1.0.0');
+    $low = SampleFinding::make(rule: 'LOW-1', severity: Severity::Low, version: '1.0.0', package: 'hidden/pkg');
     $provider = new TestProvider(new CheckResult(
         Completeness::Complete,
         [$unknown, $low],
@@ -382,9 +382,9 @@ it('shows unknown severity and hides a non-actionable finding in text output', f
         $ids = array_map(fn (array $finding): string => $finding['id'], $json['json']['findings']);
 
         expect($text['exit'])->toBe(0)
-            ->and($text['raw'])->toContain($unknown->id)
             ->and($text['raw'])->toContain('unknown')
-            ->and($text['raw'])->not->toContain($low->id)
+            ->and($text['raw'])->toContain($unknown->resource->name)
+            ->and($text['raw'])->not->toContain($low->resource->name)
             ->and($ids)->toContain($unknown->id)
             ->and($ids)->toContain($low->id);
     } finally {
@@ -407,7 +407,7 @@ it('omits a clean check from quiet output', function () {
         $quiet = runScout(scoutApp($provider, '2026-01-01T12:00:00Z'), 'check', $root, [], true);
 
         expect($quiet['exit'])->toBe(0)
-            ->and($quiet['raw'])->toContain('applicable 1')
+            ->and($quiet['raw'])->toContain('OK — no reportable findings')
             ->and($quiet['raw'])->not->toContain('example.synthetic');
     } finally {
         removeScout($root);

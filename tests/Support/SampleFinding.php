@@ -29,23 +29,29 @@ final class SampleFinding
         Severity $severity = Severity::Critical,
         ?string $sourceSeverity = null,
         ?DateTimeImmutable $firstSeenAt = null,
+        string $package = 'example/http-client',
+        Category $category = Category::Vulnerability,
+        ?Remediation $remediation = null,
+        ?string $sourceUrl = null,
+        ReportState $freshness = ReportState::Fresh,
     ): Finding {
-        $resource = new Resource(ResourceType::Package, 'example/http-client', 'composer', $version, true, false);
+        $resource = new Resource(ResourceType::Package, $package, 'composer', $version, true, false);
+        $remediation ??= new Remediation('Review the affected range; use a verified fixed release.', ['1.2.3'], '1.2.3');
 
         return new Finding(
             Finding::identity($checkId, $rule, $resource->name, $resource->version),
             $checkId,
-            Category::Vulnerability,
+            $category,
             $severity,
             $resource,
             'Example vulnerable dependency',
             new Evidence($rule, [], $sourceSeverity),
-            new Source('example-source'),
-            new Remediation('Review the affected range; use a verified fixed release.', ['1.2.3'], '1.2.3'),
+            new Source('example-source', $sourceUrl),
+            $remediation,
             $firstSeenAt ?? new DateTimeImmutable('2026-01-01T12:00:00Z'),
             new DateTimeImmutable('2026-01-01T12:00:00Z'),
             null,
-            ReportState::Fresh,
+            $freshness,
         );
     }
 
