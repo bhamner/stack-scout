@@ -22,13 +22,16 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           coverage: none
-          tools: composer:v2
+          tools: composer:2.11.4
 
       - name: Validate Composer metadata
         run: composer validate --strict --no-check-publish
 
       - name: Install locked dependencies
         run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Audit Composer dependencies
+        run: composer audit
 
       - name: Test, analyse, and lint
         run: composer check

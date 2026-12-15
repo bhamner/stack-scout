@@ -13,7 +13,7 @@ The package is not published on Packagist.
 ## Requirements
 
 - PHP 8.3 or newer
-- Composer 2.4 or newer on `PATH` for the Composer audit check. Verified with Composer 2.4 and Composer 2.11.
+- Composer `>=2.4.1 <2.12.0` on `PATH` for the Composer audit check. Verified with Composer 2.4.1 and Composer 2.11.4.
 - npm 8 or newer on `PATH` for the npm audit check. Verified with npm 10.9.9.
 
 Verified locally with PHP 8.3 and PHP 8.4. Continuous integration runs the same two versions. The PHP minimum stays 8.3.
@@ -207,7 +207,7 @@ It does not install or update dependencies, and it does not run Composer plugins
 
 Stack Scout sets `COMPOSER` to the project's `composer.json` for that process. An inherited `COMPOSER` value cannot point the audit at a different manifest or lockfile. The files Composer reads are the `composer.json` and `composer.lock` that are fingerprinted. `COMPOSER_POLICY` and `COMPOSER_AUDIT_ABANDONED` are part of the cache key. `COMPOSER_AUTH` and `auth.json` are left available to Composer and are not written to the cache. A policy value that is not one of the known modes is not stored; it invalidates the cache once, as an unrecognized value, rather than as the raw text.
 
-Composer 2.4 returns advisories as JSON and uses the affected-package count as its exit code. Composer 2.11 returns `0` when the audit is clean and `1` when findings or abandoned packages fail its policy. A non-zero exit with a JSON `advisories` object is a completed scan. A non-zero exit without that JSON is a scanner failure, not a clean result.
+Composer 2.4.1 returns advisories as JSON and uses the affected-package count as its exit code. Composer 2.11.4 returns `0` when the audit is clean and `1` when findings or abandoned packages fail its policy. Composer 2.4.0 writes a PHP 8.4 deprecation to stdout ahead of the JSON, so it is outside this range. A non-zero exit with a JSON `advisories` object is a completed scan. A non-zero exit without that JSON is a scanner failure, not a clean result.
 
 Severity is taken from Composer when it is `low`, `medium`, `high`, or `critical`. Any other or missing severity stays `unknown`. Abandoned packages are reported separately from vulnerabilities. A fixed version is recommended only when the advisory names a stable release that is outside every affected range for that package, is a newer release in the same compatibility line, and satisfies the root or parent constraints. Otherwise the report keeps the advisory link and says a compatible fix was not verified.
 
