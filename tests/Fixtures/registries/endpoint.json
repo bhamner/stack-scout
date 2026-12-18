@@ -1,0 +1,7 @@
+{
+    "schema_version": 1,
+    "version": "2026.12.17",
+    "endpoint": "https://example.invalid/models",
+    "providers": [],
+    "packages": []
+}

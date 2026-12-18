@@ -1,0 +1,13 @@
+{
+  "object": "list",
+  "has_more": true,
+  "data": [
+    {
+      "id": "gpt-4o",
+      "object": "model",
+      "created": 1715367049,
+      "owned_by": "openai",
+      "shutdown_date": "2027-01-14"
+    }
+  ]
+}

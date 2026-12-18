@@ -16,6 +16,7 @@ use StackScout\Engine\Scope;
 use StackScout\Findings\Category;
 use StackScout\Findings\Evidence;
 use StackScout\Findings\Finding;
+use StackScout\Findings\Observation;
 use StackScout\Findings\Remediation;
 use StackScout\Findings\ReportState;
 use StackScout\Findings\Resource;
@@ -117,6 +118,7 @@ final class CheckRecordDocument
                     'url' => $snapshot->result->source->url,
                 ],
                 'retry_after' => $this->date($snapshot->result->retryAfter),
+                'observations' => array_map($this->observation(...), $snapshot->result->observations),
             ],
         ];
     }
@@ -147,6 +149,7 @@ final class CheckRecordDocument
                 'score' => $finding->evidence->score,
                 'vector' => $finding->evidence->vector,
                 'affected_versions' => $finding->evidence->affectedVersions,
+                ...($finding->evidence->datePrecision === null ? [] : ['date_precision' => $finding->evidence->datePrecision]),
             ],
             'source' => [
                 'name' => $finding->source->name,
@@ -189,7 +192,7 @@ final class CheckRecordDocument
     private function readResult(mixed $value, bool $complete): CheckResult
     {
         $result = $this->map($value, 'result');
-        $this->rejectUnknown($result, ['completeness', 'findings', 'coverage', 'diagnostics', 'source', 'retry_after'], 'result');
+        $this->rejectUnknown($result, ['completeness', 'findings', 'coverage', 'diagnostics', 'source', 'retry_after', 'observations'], 'result');
         $this->requireKeys($result, ['completeness', 'findings', 'coverage', 'diagnostics', 'source', 'retry_after'], 'result');
         $completeness = Completeness::tryFrom($this->text($result['completeness'], 'result.completeness'));
 
@@ -208,6 +211,70 @@ final class CheckRecordDocument
             $this->diagnostics($result['diagnostics']),
             $this->readSource($result['source'], 'result.source'),
             $this->instant($result['retry_after'], 'result.retry_after'),
+            array_key_exists('observations', $result) ? $this->observations($result['observations']) : [],
+        );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function observation(Observation $observation): array
+    {
+        return [
+            'kind' => $observation->kind,
+            'provider' => $observation->provider,
+            'model_id' => $observation->modelId,
+            'platform' => $observation->platform,
+            'status' => $observation->status,
+            'retirement_date' => $observation->retirementDate,
+            'date_precision' => $observation->datePrecision,
+            'owner' => $observation->owner,
+            'listed' => $observation->listed,
+            'source' => [
+                'name' => $observation->source->name,
+                'url' => $observation->source->url,
+            ],
+            ...($observation->replacement === null ? [] : ['replacement' => $observation->replacement]),
+        ];
+    }
+
+    /**
+     * @return list<Observation>
+     */
+    private function observations(mixed $value): array
+    {
+        $items = $this->list($value, 'observations');
+        $observations = [];
+
+        foreach ($items as $item) {
+            $observations[] = $this->readObservation($item);
+        }
+
+        return $observations;
+    }
+
+    private function readObservation(mixed $value): Observation
+    {
+        $observation = $this->map($value, 'observation');
+        $this->rejectUnknown($observation, ['kind', 'provider', 'model_id', 'platform', 'status', 'retirement_date', 'date_precision', 'owner', 'listed', 'source', 'replacement'], 'observation');
+        $this->requireKeys($observation, ['kind', 'provider', 'model_id', 'platform', 'status', 'retirement_date', 'date_precision', 'owner', 'listed', 'source'], 'observation');
+
+        if (! is_bool($observation['listed'])) {
+            throw new CorruptCache('corrupt_cache', 'Observation listed flag is invalid.');
+        }
+
+        return new Observation(
+            $this->text($observation['kind'], 'observation.kind'),
+            $this->text($observation['provider'], 'observation.provider'),
+            $this->text($observation['model_id'], 'observation.model_id'),
+            $this->text($observation['platform'], 'observation.platform'),
+            $this->text($observation['status'], 'observation.status'),
+            $this->optionalText($observation['retirement_date'], 'observation.retirement_date'),
+            $this->text($observation['date_precision'], 'observation.date_precision'),
+            $this->optionalText($observation['owner'], 'observation.owner'),
+            $observation['listed'],
+            $this->readSource($observation['source'], 'observation.source'),
+            array_key_exists('replacement', $observation) ? $this->optionalText($observation['replacement'], 'observation.replacement') : null,
         );
     }
 
@@ -320,7 +387,7 @@ final class CheckRecordDocument
     private function readEvidence(mixed $value): Evidence
     {
         $evidence = $this->map($value, 'evidence');
-        $this->rejectUnknown($evidence, ['advisory_id', 'aliases', 'source_severity', 'score', 'vector', 'affected_versions'], 'evidence');
+        $this->rejectUnknown($evidence, ['advisory_id', 'aliases', 'source_severity', 'score', 'vector', 'affected_versions', 'date_precision'], 'evidence');
         $this->requireKeys($evidence, ['advisory_id', 'aliases', 'source_severity', 'score', 'vector'], 'evidence');
 
         return new Evidence(
@@ -330,6 +397,7 @@ final class CheckRecordDocument
             $this->optionalText($evidence['score'], 'evidence.score'),
             $this->optionalText($evidence['vector'], 'evidence.vector'),
             array_key_exists('affected_versions', $evidence) ? $this->optionalText($evidence['affected_versions'], 'evidence.affected_versions') : null,
+            array_key_exists('date_precision', $evidence) ? $this->optionalText($evidence['date_precision'], 'evidence.date_precision') : null,
         );
     }
 

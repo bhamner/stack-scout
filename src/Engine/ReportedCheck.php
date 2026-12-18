@@ -6,6 +6,7 @@ namespace StackScout\Engine;
 
 use DateTimeImmutable;
 use InvalidArgumentException;
+use StackScout\Findings\Observation;
 use StackScout\Findings\ReportState;
 use StackScout\Findings\UtcInstant;
 
@@ -24,6 +25,7 @@ final readonly class ReportedCheck
 
     /**
      * @param  array<mixed>  $diagnostics
+     * @param  array<mixed>  $observations
      */
     public function __construct(
         public string $id,
@@ -34,6 +36,7 @@ final readonly class ReportedCheck
         ?DateTimeImmutable $nextDueAt,
         public Coverage $coverage,
         array $diagnostics,
+        array $observations = [],
     ) {
         if ($id === '') {
             throw new InvalidArgumentException('Check id must not be empty.');
@@ -43,7 +46,13 @@ final readonly class ReportedCheck
         $this->lastSuccessAt = $this->instant($lastSuccessAt);
         $this->nextDueAt = $this->instant($nextDueAt);
         $this->diagnostics = $this->diagnostics($diagnostics);
+        $this->observations = $this->validatedObservations($observations);
     }
+
+    /**
+     * @var list<Observation>
+     */
+    public array $observations;
 
     private function instant(?DateTimeImmutable $instant): ?DateTimeImmutable
     {
@@ -72,6 +81,29 @@ final readonly class ReportedCheck
             }
 
             $validated[] = $diagnostic;
+        }
+
+        return $validated;
+    }
+
+    /**
+     * @param  array<mixed>  $observations
+     * @return list<Observation>
+     */
+    private function validatedObservations(array $observations): array
+    {
+        if (! array_is_list($observations)) {
+            throw new InvalidArgumentException('Observations must be a list.');
+        }
+
+        $validated = [];
+
+        foreach ($observations as $observation) {
+            if (! $observation instanceof Observation) {
+                throw new InvalidArgumentException('Observations must contain observations.');
+            }
+
+            $validated[] = $observation;
         }
 
         return $validated;

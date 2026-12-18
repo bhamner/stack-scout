@@ -1,0 +1,6 @@
+{
+  "object": "list",
+  "data": [
+    {"id": "gpt-4o", "object": "model", "created": 1715367049, "owned_by": "system", "shutdown_date": "2026-01-09"}
+  ]
+}

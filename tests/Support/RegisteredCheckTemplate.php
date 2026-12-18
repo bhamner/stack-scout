@@ -28,6 +28,11 @@ final class RegisteredCheckTemplate implements ProjectCheckTemplate
         return [$this->manifest];
     }
 
+    public function matches(string $projectRoot, array $manifests): bool
+    {
+        return array_intersect($this->manifestNames(), $manifests) !== [];
+    }
+
     public function definition(): CheckDefinition
     {
         return new CheckDefinition(

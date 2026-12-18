@@ -40,9 +40,7 @@ final class InitializeProject
                 continue;
             }
 
-            $detected = array_intersect($template->manifestNames(), $manifests);
-
-            if ($detected === []) {
+            if (! $template->matches($root, $manifests)) {
                 continue;
             }
 

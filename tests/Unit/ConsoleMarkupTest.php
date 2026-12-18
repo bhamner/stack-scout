@@ -35,7 +35,7 @@ it('registers expected semantic style names', function () {
     $formatter = ConsoleFormatterFactory::create(true);
 
     foreach ([
-        'brand', 'npm', 'composer', 'package', 'section',
+        'brand', 'npm', 'composer', 'openai', 'package', 'section',
         'severity-critical', 'severity-high', 'severity-medium',
         'success', 'danger', 'warning', 'muted', 'check-failed',
     ] as $name) {

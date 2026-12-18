@@ -22,6 +22,7 @@ it('initializes a project from the command line without overwriting configuratio
             ->and($yaml)->toContain('version: 1')
             ->and($yaml)->not->toContain('composer-audit')
             ->and($yaml)->not->toContain('npm-audit')
+            ->and($yaml)->not->toContain('model-lifecycle')
             ->and($again['exit'])->toBe(3)
             ->and($again['stderr'])->toContain('already exists')
             ->and(file_get_contents($root.'/stack-scout.yaml'))->toBe($yaml);
@@ -49,7 +50,8 @@ it('enables the composer provider without overwriting an existing configuration'
             ->and($yaml)->toContain('composer.lock')
             ->and($yaml)->toContain('scope: all')
             ->and($yaml)->toContain('include_dev: true')
-            ->and($yaml)->not->toContain('npm-audit');
+            ->and($yaml)->not->toContain('npm-audit')
+            ->and($yaml)->not->toContain('model-lifecycle');
     } finally {
         removeScout($root);
     }

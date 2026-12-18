@@ -56,7 +56,8 @@ it('identifies itself when invoked without a command', function () {
         ->and($result['stdout'])->toContain('Available commands')
         ->and($result['stdout'])->toContain('init')
         ->and($result['stdout'])->toContain('check')
-        ->and($result['stdout'])->toContain('status');
+        ->and($result['stdout'])->toContain('status')
+        ->and($result['stdout'])->toContain('registry');
 });
 
 it('prints the pre-release version', function () {

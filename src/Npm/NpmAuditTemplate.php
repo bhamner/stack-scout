@@ -26,6 +26,11 @@ final class NpmAuditTemplate implements ProjectCheckTemplate
         return ['package.json', 'package-lock.json', 'npm-shrinkwrap.json'];
     }
 
+    public function matches(string $projectRoot, array $manifests): bool
+    {
+        return array_intersect($this->manifestNames(), $manifests) !== [];
+    }
+
     public function definition(): CheckDefinition
     {
         return new CheckDefinition(

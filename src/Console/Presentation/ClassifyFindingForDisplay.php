@@ -12,6 +12,14 @@ final class ClassifyFindingForDisplay
 {
     public function tier(Finding $finding, Severity $reportOn): FindingDisplayTier
     {
+        if ($finding->category === Category::AiIntegration) {
+            return FindingDisplayTier::Integration;
+        }
+
+        if ($finding->category === Category::ModelLifecycle && ! $finding->severity->isAtLeast(Severity::Low)) {
+            return FindingDisplayTier::Integration;
+        }
+
         if ($finding->category === Category::AbandonedDependency
             || $finding->category === Category::ModelLifecycle) {
             return FindingDisplayTier::Prominent;

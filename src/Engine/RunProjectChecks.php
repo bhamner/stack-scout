@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StackScout\Engine;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use StackScout\Configuration\CheckDefinition;
 use StackScout\Configuration\InvalidConfiguration;
 use StackScout\Configuration\ProjectConfiguration;
@@ -13,10 +14,14 @@ use StackScout\Contracts\CheckProvider;
 use StackScout\Contracts\Clock;
 use StackScout\Contracts\ResultStore;
 use StackScout\Findings\Finding;
+use StackScout\Findings\Observation;
 use StackScout\Findings\ReportState;
 use StackScout\Findings\Severity;
 use StackScout\Findings\Source;
 use StackScout\Findings\UtcInstant;
+use StackScout\Lifecycle\LifecycleSeverityThresholds;
+use StackScout\Lifecycle\ModelLifecycleOptions;
+use StackScout\Lifecycle\RefreshModelLifecycleFindings;
 use StackScout\Storage\CorruptCache;
 use Throwable;
 
@@ -71,6 +76,7 @@ final class RunProjectChecks
             }
         }
 
+        $findings = (new RefreshModelLifecycleFindings)->apply($findings, $now, $this->lifecycleThresholds($configuration));
         $blocking = 0;
         $result = $this->policy->execute($configuration->policy, $request->ci, $checks, $findings);
 
@@ -88,6 +94,28 @@ final class RunProjectChecks
             new ReportSummary($applicable, $executed, $cached, $incomplete, $blocking),
             $result,
         );
+    }
+
+    /**
+     * @return array<string, LifecycleSeverityThresholds>
+     */
+    private function lifecycleThresholds(ProjectConfiguration $configuration): array
+    {
+        $thresholds = [];
+
+        foreach ($configuration->checks as $id => $definition) {
+            if ($definition->provider !== 'model-lifecycle') {
+                continue;
+            }
+
+            try {
+                $thresholds[$id] = ModelLifecycleOptions::from($definition->options)->thresholds;
+            } catch (InvalidArgumentException) {
+                $thresholds[$id] = new LifecycleSeverityThresholds;
+            }
+        }
+
+        return $thresholds;
     }
 
     /**
@@ -338,6 +366,7 @@ final class RunProjectChecks
             $result->diagnostics,
             $result->source,
             $result->retryAfter,
+            $result->observations,
         );
     }
 
@@ -383,6 +412,7 @@ final class RunProjectChecks
                 $nextDue,
                 $coverage,
                 $diagnostics,
+                $this->observations($record),
             ),
             $findings,
             $executed,
@@ -419,6 +449,20 @@ final class RunProjectChecks
             DueReason::ClockReversal => new Diagnostic('clock_reversal', 'The cached time is ahead of the clock.'),
             default => null,
         };
+    }
+
+    /**
+     * @return list<Observation>
+     */
+    private function observations(?CheckRecord $record): array
+    {
+        $attempt = $record?->lastAttempt;
+
+        if ($attempt !== null && $attempt->result->observations !== []) {
+            return $attempt->result->observations;
+        }
+
+        return $record?->lastComplete?->result->observations ?? [];
     }
 
     private function coverage(CheckDefinition $definition, bool $complete): Coverage

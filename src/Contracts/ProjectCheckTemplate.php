@@ -17,5 +17,10 @@ interface ProjectCheckTemplate
      */
     public function manifestNames(): array;
 
+    /**
+     * @param  list<string>  $manifests
+     */
+    public function matches(string $projectRoot, array $manifests): bool;
+
     public function definition(): CheckDefinition;
 }

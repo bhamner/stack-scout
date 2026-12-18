@@ -4,7 +4,7 @@ Stack Scout is a local-first application health check CLI. It runs the checks th
 
 **Collect comprehensively. Report selectively.** Scans normalize every finding; human output respects `policy.report_on`, groups advisories by package, and keeps JSON complete for tooling.
 
-`init` writes `stack-scout.yaml`. When `composer.json` or `composer.lock` is present, it enables `security.composer`. When `package.json`, `package-lock.json`, or `npm-shrinkwrap.json` is present, it enables `security.npm`. Each check runs a read-only audit and caches the result for 24 hours. Model checks are not implemented, so they are not enabled. A successful run is not a guarantee that the application is secure.
+`init` writes `stack-scout.yaml`. When `composer.json` or `composer.lock` is present, it enables `security.composer`. When `package.json`, `package-lock.json`, or `npm-shrinkwrap.json` is present, it enables `security.npm`. When `composer.json` or `package.json` names a recognized AI package, it enables `lifecycle.models`. Each check caches a complete result for 24 hours. A successful run is not a guarantee that the application is secure.
 
 Add `.stack-scout/` to `.gitignore`. `init` prints that reminder and does not edit the ignore file for you. `init` does not overwrite an existing `stack-scout.yaml`.
 
@@ -22,6 +22,7 @@ Runtime dependencies:
 
 - `symfony/console` ^7.4. Symfony Console 8 requires PHP 8.4.
 - `symfony/yaml` ^7.4, to parse project configuration. Symfony YAML 8 requires PHP 8.4.
+- `symfony/http-client` ^7.4, to call an official model-list endpoint when an AI lifecycle check is due.
 - `composer/semver` ^3.4, to compare versions when an advisory names a fixed release.
 
 Development dependencies:
@@ -85,7 +86,7 @@ UNCLASSIFIED SEVERITY
 
 ────────────────────────────────────────────────────────────
 
-1 blocking advisory                                    EXIT 1
+1 blocking finding                                     EXIT 1
 35 lower-severity advisories omitted
 2 cached checks · 0 scans executed
 Use --transitive or --verbose for details.
@@ -131,7 +132,7 @@ OK — no reportable findings at critical+
   Critical fix candidate: 1.2.3
   CVE-2024-1  https://github.com/advisories/GHSA-xxxx
 
-1 blocking advisory  ·  EXIT 1
+1 blocking finding  ·  EXIT 1
 ```
 
 **Verbose — after** (excerpt):
@@ -262,9 +263,60 @@ A fixed version is recommended only when npm names a stable release for that pac
 
 This is not a Snyk scan. Advisories come from the npm registry's copy of the GitHub Advisory Database. `status` reads the cache and does not run npm. Composer and npm keep separate cache records. Changing one lockfile does not refresh the other check.
 
+## AI model lifecycle
+
+`init` adds this check when `composer.json` or `package.json` declares a recognized AI package. It does not write a credential.
+
+```yaml
+checks:
+  lifecycle.models:
+    provider: model-lifecycle
+    enabled: true
+    interval: 1d
+    timeout: 15s
+    invalidate_on:
+      - composer.json
+      - package.json
+    options:
+      credentials:
+        openai: env:OPENAI_API_KEY
+```
+
+`1d` is 24 hours. Discovery reads Composer `require` and `require-dev`, and npm `dependencies`, `devDependencies`, and `optionalDependencies`. A recognized package is evidence of a potential integration. It is not proof that a provider or model is used. When no model id is found, the report lists those packages and says that model usage has not been established.
+
+Provider-specific packages for OpenAI, Anthropic, and Gemini select that provider for model discovery. Multi-provider packages (`laravel/ai`, `prism-php/prism`, and the npm package `ai`) do not by themselves mean every supported provider is used. `options.providers` can name `openai`, `anthropic`, or `gemini` when no package is present.
+
+After the packages are known, Stack Scout reads model variables. The defaults are `OPENAI_MODEL`, `ANTHROPIC_MODEL`, and `GEMINI_MODEL`. A process value wins over the same name in the project's `.env` file. Only those names, or names you configure, are read. The file is not executed and is not saved into the cache.
+
+```yaml
+options:
+  models:
+    openai:
+      - env:OPENAI_MODEL
+      - env:OPENAI_MINI_MODEL
+  credentials:
+    openai: env:OPENAI_API_KEY
+```
+
+Omit `models` to use the registry's default variable for each detected provider. Names under `models` are added to those defaults. A value may contain one model id or several separated by commas. An empty value is treated as missing.
+
+`options.packages` can add a project package. It cannot replace a package already in the registry. `options.registry_refresh` defaults to `7d`.
+
+The recognized packages and model variables are a versioned JSON document shipped with Stack Scout. `registry update` downloads a newer compatible document from the Stack Scout repository. The bundled file is used offline and whenever a download is missing or rejected. Downloaded copies are stored for the user, so projects share them. `registry list` and `registry status` show the source, version, and last successful refresh. `registry reset` returns to the bundled file. A check reuses a download until it is older than the refresh interval, and a cached check does not contact the registry.
+
+When a model id is found, the check monitors that model. When a detected provider has no model id, the report shows the package, the provider, and `UNCONFIGURED`. It explains that lifecycle monitoring is not currently possible, shows the recommended variable with a placeholder such as `OPENAI_MODEL=gpt-4o`, and tells you to reference that variable in the application's AI configuration. Stack Scout does not edit `.env` or source files. The warning is informational and does not fail a critical gate. Duplicate packages for one provider produce one warning. No lifecycle request is sent until a model id is identified.
+
+A matched OpenAI model with an announced shutdown date is reported as `[OPENAI]`, with the model id, the severity, the date, the days remaining, and the variable that named it. A confirmed date within 7 days, or a confirmed date that has already passed, is critical. Within 30 days is high, within 90 is medium, and later is low. `options.thresholds` can change those three day counts. A tentative date is one step less severe. An earliest-possible date is not treated as a deadline. A model the provider explicitly marks deprecated, with no date, is medium. A model with no shutdown information is informational. A replacement is shown only when the provider supplies one. The OpenAI list does not, so those findings do not recommend a replacement. Days remaining and severity are recalculated from the cached catalog, so a warm check advances the countdown without calling OpenAI again. A passed scheduled date is not described as a confirmed retirement while the model is still listed.
+
+The OpenAI adapter is `GET https://api.openai.com/v1/models`. It lists models and keeps the entries that match the identified ids. It does not run inference, and it does not follow redirects. Anthropic and Gemini packages are recognized. Their lifecycle APIs are not called yet. A model absent from the list is not recorded as retired. A missing `shutdown_date` is not proof that the model is active. A missing credential or missing lifecycle metadata is reported separately from the configuration warning.
+
+The credential value must be `env:VARIABLE_NAME`. The variable name is yours. An empty, missing, or unusable value is reported as missing and no request is sent. The secret is read at runtime and is not written to the cache, the report, or the log. The check fingerprint stores a hash of the secret, so replacing the credential refreshes the check and does not reuse the previous account's catalog. Keys such as `token`, `password`, and `api_key` are still rejected. The key `credentials` is the map of credential references.
+
+A successful result is cached for 24 hours. Changing `composer.json`, `package.json`, an identified model id, the credential, or the effective registry refreshes it. Changing an unrelated `.env` value does not. The OpenAI catalog itself is cached in the project for 24 hours. A later check reuses it and does not call OpenAI again while it is fresh. The countdown still updates from that catalog. If a refresh fails, the last catalog stays in use, the report says it is stale, and the failure is reported. That catalog is not proof that a model is active. Authentication, network, timeout, and malformed responses with no stored catalog stay unavailable and keep the last complete snapshot. `--offline` does not call a provider or download a registry.
+
 ## Status
 
-Milestone 0, the execution engine, the Composer audit provider, and the npm audit provider are complete. Model providers are not implemented.
+Milestone 0, the execution engine, the Composer audit provider, the npm audit provider, AI package discovery, the updateable integration registry, model-variable discovery, the OpenAI model-list adapter, and OpenAI retirement findings are complete. Anthropic and Gemini lifecycle adapters, source-code model discovery, and the optional Since.dev fallback are not implemented.
 
 ## Documents
 

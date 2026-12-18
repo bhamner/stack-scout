@@ -34,7 +34,11 @@ final class OrganizeReportFindings
         $findings = [];
 
         foreach ($report->findings as $finding) {
-            if ($finding->category === Category::Vulnerability) {
+            if ($finding->category === Category::Vulnerability || $finding->category === Category::AiIntegration) {
+                continue;
+            }
+
+            if ($finding->category === Category::ModelLifecycle && ! $finding->severity->isAtLeast(Severity::Low)) {
                 continue;
             }
 

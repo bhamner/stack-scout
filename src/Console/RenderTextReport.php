@@ -19,8 +19,11 @@ use StackScout\Console\Presentation\TextPresentationOptions;
 use StackScout\Engine\Diagnostic;
 use StackScout\Engine\Report;
 use StackScout\Engine\ReportedCheck;
+use StackScout\Findings\Category;
 use StackScout\Findings\Finding;
+use StackScout\Findings\Observation;
 use StackScout\Findings\ReportState;
+use StackScout\Findings\ResourceType;
 use StackScout\Findings\Severity;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 
@@ -72,6 +75,13 @@ final class RenderTextReport
 
         foreach ($this->scanLines($report, $verbose, false) as $scanLine) {
             $lines[] = $scanLine;
+        }
+
+        $integrations = $this->integrationLines($report);
+
+        if ($integrations !== []) {
+            $lines[] = '';
+            $lines = [...$lines, ...$integrations];
         }
 
         if ($report->checks !== []) {
@@ -129,6 +139,12 @@ final class RenderTextReport
 
         foreach ($this->scanLines($report, $verbose, true) as $scanLine) {
             $lines[] = $scanLine;
+        }
+
+        $quietIntegration = $this->integrationQuietLine($report);
+
+        if ($quietIntegration !== null) {
+            $lines[] = $quietIntegration;
         }
 
         if ($lines !== []) {
@@ -410,6 +426,10 @@ final class RenderTextReport
      */
     private function prominentFindingLines(Finding $finding, bool $verbose, bool $quiet = false): array
     {
+        if ($finding->resource->type === ResourceType::Model) {
+            return $this->modelFindingLines($finding, $verbose, $quiet);
+        }
+
         $labels = new EcosystemPresentationLabel;
         $label = $labels->forFinding($finding);
         $left = $this->markup->ecosystemPrefix($label).' '.$this->markup->tag('package', $finding->resource->name);
@@ -448,9 +468,7 @@ final class RenderTextReport
         $exit = $report->policy->exitCode;
         $lines = [];
 
-        $blockingText = $summary->blocking === 1
-            ? '1 blocking advisory'
-            : $summary->blocking.' blocking advisories';
+        $blockingText = $this->countPhrase($summary->blocking, 'blocking finding', 'blocking findings');
         $blockingStyled = $summary->blocking > 0
             ? $blockingText
             : $this->markup->tag('muted', $blockingText);
@@ -492,17 +510,20 @@ final class RenderTextReport
 
         $lines[] = $this->markup->tag(
             'muted',
-            $summary->cached.' cached checks · '.$summary->executed.' scans executed',
+            $this->countPhrase($summary->cached, 'cached check', 'cached checks')
+            .' · '.
+            $this->countPhrase($summary->executed, 'scan executed', 'scans executed'),
         );
 
         if ($summary->incomplete > 0) {
-            $lines[] = $this->markup->tag('warning', $summary->incomplete.' incomplete '.($summary->incomplete === 1 ? 'check' : 'checks'));
+            $lines[] = $this->markup->tag('warning', $this->countPhrase($summary->incomplete, 'incomplete check', 'incomplete checks'));
         }
 
-        if (! $verbose && ! $presentation->showTransitive) {
-            $lines[] = $this->markup->tag('muted', 'Use --transitive or --verbose for details.');
-        } elseif (! $verbose) {
-            $lines[] = $this->markup->tag('muted', 'Use --verbose for per-advisory detail.');
+        if (! $verbose && $this->hasDependencyFindings($report)) {
+            $hint = $presentation->showTransitive
+                ? 'Use --verbose for per-advisory detail.'
+                : 'Use --transitive or --verbose for details.';
+            $lines[] = $this->markup->tag('muted', $hint);
         }
 
         return $lines;
@@ -663,13 +684,41 @@ final class RenderTextReport
 
     private function diagnosticLine(Diagnostic $diagnostic, bool $verbose): string
     {
+        if (! $verbose) {
+            return $this->markup->indent(2, $this->escapePlain($this->diagnosticSummary($diagnostic)));
+        }
+
         $line = $this->markup->indent(2, $this->escapePlain($diagnostic->code).': '.$this->escapePlain($diagnostic->message));
 
-        if ($verbose && $diagnostic->verboseDetail !== null) {
+        if ($diagnostic->verboseDetail !== null) {
             $line .= "\n".$this->markup->indent(4, $this->escapePlain($diagnostic->verboseDetail));
         }
 
         return $line;
+    }
+
+    private function diagnosticSummary(Diagnostic $diagnostic): string
+    {
+        return match ($diagnostic->code) {
+            'lifecycle_coverage_limited' => 'Coverage is the current OpenAI model list.',
+            default => $diagnostic->message,
+        };
+    }
+
+    private function hasDependencyFindings(Report $report): bool
+    {
+        foreach ($report->findings as $finding) {
+            if ($finding->category === Category::Vulnerability || $finding->category === Category::AbandonedDependency) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function countPhrase(int $count, string $singular, string $plural): string
+    {
+        return $count.' '.($count === 1 ? $singular : $plural);
     }
 
     /**
@@ -696,6 +745,252 @@ final class RenderTextReport
         });
 
         return $sorted;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function integrationLines(Report $report): array
+    {
+        $findings = $this->integrationFindings($report);
+        $infoModels = $this->infoModelFindings($report);
+        $observations = $this->uncoveredObservations($report);
+
+        if ($findings === [] && $infoModels === [] && $observations === []) {
+            return [];
+        }
+
+        $lines = [$this->markup->sectionTitle('AI INTEGRATIONS'), ''];
+
+        foreach ($findings as $finding) {
+            $left = $this->markup->ecosystemPrefix((new EcosystemPresentationLabel)->forFinding($finding)).' '.$this->markup->tag('package', $finding->resource->name);
+            $lines[] = AlignMarkupLine::pair($left, $this->markup->tag('muted', $this->integrationStatus($finding)), $this->contentWidth);
+
+            if ($finding->resource->dev === true) {
+                $lines[] = $this->markup->indent(2, $this->markup->tag('muted', 'Development dependency'));
+            }
+
+            $lines[] = $this->markup->indent(2, $this->escapePlain($finding->title));
+
+            if ($finding->remediation?->summary !== null) {
+                $summary = $finding->evidence->sourceSeverity === 'unconfigured'
+                    ? $finding->remediation->summary
+                    : $this->truncate($finding->remediation->summary, 160);
+                $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $summary));
+            }
+
+            $lines[] = '';
+        }
+
+        foreach ($infoModels as $finding) {
+            $lines = [...$lines, ...$this->modelFindingLines($finding, false, false)];
+        }
+
+        foreach ($observations as $observation) {
+            $date = $observation->retirementDate ?? 'no retirement date';
+            $lines[] = $this->markup->indent(2, $this->escapePlain($observation->modelId.' · '.$observation->status.' · '.$date));
+            $lines[] = '';
+        }
+
+        return $lines;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function modelFindingLines(Finding $finding, bool $verbose, bool $quiet): array
+    {
+        $labels = new EcosystemPresentationLabel;
+        $label = $labels->forFinding($finding);
+        $left = $this->markup->ecosystemPrefix($label).' '.$this->markup->tag('package', $finding->resource->name);
+        $right = $this->markup->severityBadge($finding->severity->value);
+
+        if ($quiet) {
+            return [$this->markup->formatLine($left.'  '.$right.'  '.$this->escapePlain($finding->title)), ''];
+        }
+
+        $lines = [
+            AlignMarkupLine::pair($left, $right, $this->contentWidth),
+            $this->markup->indent(2, $this->escapePlain($finding->title)),
+        ];
+        $discovered = $this->discoveredIn($finding->evidence->aliases);
+
+        if ($discovered !== '') {
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $discovered));
+        }
+
+        if ($finding->remediation?->summary !== null) {
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $this->escapePlain($finding->remediation->summary)));
+        }
+
+        if ($verbose && $finding->source->url !== null) {
+            $lines[] = $this->markup->indent(2, $this->markup->tag('muted', $this->escapePlain($finding->source->name.' · '.$finding->source->url)));
+        }
+
+        $lines[] = '';
+
+        return $lines;
+    }
+
+    /**
+     * @param  list<string>  $variables
+     */
+    private function discoveredIn(array $variables): string
+    {
+        if ($variables === []) {
+            return '';
+        }
+
+        if (count($variables) === 1) {
+            return 'Discovered in '.$variables[0];
+        }
+
+        $last = array_pop($variables);
+
+        return 'Discovered in '.implode(', ', $variables).' and '.$last;
+    }
+
+    /**
+     * @return list<Finding>
+     */
+    private function infoModelFindings(Report $report): array
+    {
+        $findings = [];
+
+        foreach ($report->findings as $finding) {
+            if ($finding->category === Category::ModelLifecycle && ! $finding->severity->isAtLeast(Severity::Low)) {
+                $findings[] = $finding;
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @return list<Observation>
+     */
+    private function uncoveredObservations(Report $report): array
+    {
+        $covered = [];
+
+        foreach ($report->findings as $finding) {
+            if ($finding->category !== Category::ModelLifecycle || $finding->resource->ecosystem === null) {
+                continue;
+            }
+
+            $covered[$finding->resource->ecosystem."\0".$finding->resource->name] = true;
+        }
+
+        $observations = [];
+
+        foreach ($this->observations($report) as $observation) {
+            if (isset($covered[$observation->provider."\0".$observation->modelId])) {
+                continue;
+            }
+
+            $observations[] = $observation;
+        }
+
+        return $observations;
+    }
+
+    private function integrationStatus(Finding $finding): string
+    {
+        return match ($finding->evidence->sourceSeverity) {
+            'unconfigured' => 'UNCONFIGURED',
+            'monitored' => 'MONITORED',
+            default => 'POTENTIAL',
+        };
+    }
+
+    private function integrationQuietLine(Report $report): ?string
+    {
+        $findings = $this->integrationFindings($report);
+        $diagnostics = $this->integrationDiagnostics($report);
+
+        if ($findings === [] && $diagnostics === []) {
+            return null;
+        }
+
+        foreach ($report->checks as $check) {
+            if (! $check->coverageComplete) {
+                return null;
+            }
+        }
+
+        $parts = [];
+
+        foreach ($findings as $finding) {
+            if ($finding->evidence->sourceSeverity === 'unconfigured' && $finding->remediation?->summary !== null) {
+                $parts[] = $finding->remediation->summary;
+            }
+        }
+
+        foreach ($diagnostics as $diagnostic) {
+            if (in_array($diagnostic->code, ['credentials_missing', 'lifecycle_metadata_missing', 'lifecycle_model_unlisted', 'lifecycle_source_unavailable', 'lifecycle_refresh_failed'], true)) {
+                $parts[] = $diagnostic->message;
+            }
+        }
+
+        if ($parts === []) {
+            return null;
+        }
+
+        return $this->escapePlain(implode(' ', $parts));
+    }
+
+    /**
+     * @return list<Finding>
+     */
+    private function integrationFindings(Report $report): array
+    {
+        $findings = [];
+
+        foreach ($report->findings as $finding) {
+            if ($finding->category === Category::AiIntegration) {
+                $findings[] = $finding;
+            }
+        }
+
+        return $findings;
+    }
+
+    /**
+     * @return list<Observation>
+     */
+    private function observations(Report $report): array
+    {
+        $observations = [];
+
+        foreach ($report->checks as $check) {
+            foreach ($check->observations as $observation) {
+                $observations[] = $observation;
+            }
+        }
+
+        return $observations;
+    }
+
+    /**
+     * @return list<Diagnostic>
+     */
+    private function integrationDiagnostics(Report $report): array
+    {
+        $diagnostics = [];
+
+        foreach ($report->checks as $check) {
+            if (! $check->coverageComplete) {
+                continue;
+            }
+
+            foreach ($check->diagnostics as $diagnostic) {
+                if (in_array($diagnostic->code, ['credentials_missing', 'lifecycle_metadata_missing', 'lifecycle_model_unlisted', 'lifecycle_source_unavailable', 'lifecycle_coverage_limited', 'model_unconfigured'], true)) {
+                    $diagnostics[] = $diagnostic;
+                }
+            }
+        }
+
+        return $diagnostics;
     }
 
     private function escapePlain(string $text): string

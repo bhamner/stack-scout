@@ -1,0 +1,10 @@
+[
+  {"model_id": "tentative-soon", "status": "deprecated", "retirement_date": "2026-01-08", "date_precision": "tentative", "replacement": null},
+  {"model_id": "tentative-passed", "status": "deprecated", "retirement_date": "2025-12-31", "date_precision": "tentative", "replacement": null},
+  {"model_id": "earliest-open", "status": "unknown", "retirement_date": "2026-01-08", "date_precision": "earliest", "replacement": null},
+  {"model_id": "earliest-passed", "status": "unknown", "retirement_date": "2025-12-31", "date_precision": "earliest", "replacement": null},
+  {"model_id": "earliest-deprecated", "status": "deprecated", "retirement_date": "2026-01-08", "date_precision": "earliest", "replacement": null},
+  {"model_id": "deprecated-undated", "status": "deprecated", "retirement_date": null, "date_precision": "unknown", "replacement": "gpt-4.1"},
+  {"model_id": "retired-model", "status": "retired", "retirement_date": "2025-06-01", "date_precision": "confirmed", "replacement": null},
+  {"model_id": "legacy-date", "status": "deprecated", "retirement_date": "2026-01-08", "date_precision": "date", "replacement": null}
+]

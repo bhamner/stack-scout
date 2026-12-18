@@ -14,6 +14,7 @@ final class RegisterConsoleStyles
         $formatter->setStyle('brand', new OutputFormatterStyle('#38bdf8', null, ['bold']));
         $formatter->setStyle('npm', new OutputFormatterStyle('#38bdf8'));
         $formatter->setStyle('composer', new OutputFormatterStyle('#c084fc'));
+        $formatter->setStyle('openai', new OutputFormatterStyle('#34d399'));
         $formatter->setStyle('package', new OutputFormatterStyle(null, null, ['bold']));
         $formatter->setStyle('section', new OutputFormatterStyle('#9ca3af', null, ['bold']));
         $formatter->setStyle('severity-critical', new OutputFormatterStyle('#ffffff', '#f87171', ['bold']));

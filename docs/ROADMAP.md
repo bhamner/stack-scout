@@ -102,25 +102,41 @@ Confirmed against npm 10.9.9 and rechecked on npm 11.4.2. npm 11 may warn that `
 
 ## Milestone C — AI model lifecycle
 
-**Goal:** Implement the founder's planned model-deprecation checker as a first-class provider.
+**Goal:** Report potential AI integrations from manifests, identify models from recognized environment variables, and read model lifecycle metadata from official provider APIs. Do not depend on Since.dev or another commercial lifecycle platform.
 
-- [ ] Define normalized lifecycle entry and injectable source adapter.
-- [ ] Support explicit config declarations for OpenAI public API model IDs.
-- [ ] Verify authoritative source, permitted automated use/redistribution, source reliability, and coverage boundaries. Document exactly what is known and what is not.
-- [ ] Implement robust source retrieval/parsing or compliant snapshot refresh with explicit expiry; test against synthetic/authorized fixtures.
-- [ ] Match exact model IDs and endpoint scope.
-- [ ] Report announcement, retirement deadline/precision and documented replacement where available.
-- [ ] Recompute date-based severity for cached notices without network access.
-- [ ] Test future deadline, imminent deadline, retired model, earliest possible dates, missing notice/unknown scope, missing replacement, source failure and schema drift.
+Official provider APIs are the primary source. Manifest discovery does not require credentials. A recognized package is evidence of a potential integration, not proof that a provider or model is used. Default model variables are `OPENAI_MODEL`, `ANTHROPIC_MODEL`, and `GEMINI_MODEL`. A project may add other names and more than one model per provider. No lifecycle request is sent until a model id is identified. A detected package without a model id produces a nonblocking configuration warning. The integration registry and the lifecycle catalog are separate caches. A downloaded registry refreshes every seven days. Lifecycle metadata refreshes every 24 hours. Source-code discovery is a later mechanism and runs before that warning once it exists.
+
+### C2. AI integration discovery
+
+- [x] Keep a centralized package registry for OpenAI, Anthropic, and Gemini, including official SDKs, established community SDKs, and the multi-provider packages Laravel AI SDK, Prism, and Vercel AI SDK.
+- [x] Read Composer `require` and `require-dev`, and npm `dependencies`, `devDependencies`, and `optionalDependencies`.
+- [x] Support Composer-only, npm-only, and mixed projects. Skip projects with no recognized package and no explicit provider.
+- [x] Deduplicate providers. Distinguish provider-specific packages from multi-provider packages.
+- [x] Reuse manifest fingerprints so a manifest change refreshes the cached check.
+- [x] Read default and configured model variables from the process environment and the local `.env` file. A model change refreshes the cached check. Do not persist the file or unrelated values.
+- [x] When a model id is found, monitor that model. When none is found, show one nonblocking UNCONFIGURED warning per provider, with the package, the recommended variable, and an example placeholder. Do not edit `.env` or application source.
+- [x] Keep missing credentials and missing lifecycle metadata distinct from the configuration warning. Do not call a provider that has no identified model. Do not treat every provider of a multi-provider package as used.
+- [x] Ship the package registry as versioned JSON, with a strict schema, bundled defaults, and additive project packages and model variables. Do not let a project package replace a bundled entry.
+- [x] Update that registry from the fixed GitHub raw URL, with a shared user cache, conditional requests, validation before replacement, atomic writes, and offline fallback to the bundled file. A cached check does not fetch it. A changed registry invalidates discovery.
+
+### C3. Official lifecycle API
+
+- [x] Define a provider-independent source contract and normalized lifecycle observation.
+- [x] Implement the OpenAI adapter as `GET https://api.openai.com/v1/models`. Do not call inference endpoints.
+- [x] Preserve model id, platform id, owner, status, shutdown date, date precision, and source. A missing model is not retired. A missing shutdown date is not proof the model is active.
+- [x] Accept explicit `env:VARIABLE_NAME` credential references. Do not store or display the secret.
+- [x] Distinguish missing credentials, authentication failure, network or timeout failure, a malformed document, incomplete pages, and a successful list.
+- [x] Leave Anthropic, Gemini, and an optional disabled-by-default Since.dev fallback unimplemented.
+- [x] Cache each provider's lifecycle catalog in the project for 24 hours, with source attribution, a retrieval time, and a credential hash. A failed refresh keeps the last catalog and does not mark those models active. A missing catalog is not proof that a model is active.
+- [x] Emit an OpenAI retirement finding for a matched model that is deprecated or has a shutdown date. Recalculate severity and days remaining from cached metadata. Keep confirmed, tentative, and earliest dates distinct. Do not infer retirement from absence or active status from a missing date.
 
 **Acceptance gate**
 
-- Real declared model IDs can be checked against the verified supported upstream without model inference or credentials.
-- Retired/confirmed reached deadline blocks by default; upcoming retirements remain visible at critical-only report threshold.
-- Unknown/incomplete sources never yield falsely healthy results.
-- Source failure preserves last known notices and states the data's age.
-- At least one working live source is mandatory for the public model-monitoring claim. If blocked by access or reliability, disclose limitation and do not claim completed live support.
-- Anthropic and Gemini are subsequent adapters only after the first works reliably; do not rush extra providers into v0.1.
+- Composer-only, npm-only, mixed, and non-AI projects behave as specified, with no source scan and no application bootstrap.
+- A warm cached success does not call a provider or the registry. A manifest change re-runs the check. A lifecycle catalog younger than 24 hours is reused.
+- Fixture coverage includes a valid OpenAI list, shutdown boundaries, passed and tentative dates, missing shutdown dates, missing credentials, credential changes, authentication and network failures, a stale catalog, a malformed body, and credential redaction.
+- The report shows detected integrations. An identified model with an announced shutdown or an explicit deprecated status produces a retirement finding. A package with no model id shows an UNCONFIGURED warning. A missing model and a missing date do not invent a retirement.
+- Anthropic and Gemini packages are recognized. Their lifecycle APIs are not called.
 
 ## Milestone D — Bring your own checks
 
@@ -182,7 +198,9 @@ Do not use downloads or stars alone as success criteria. The most important sign
 | Candidate | Trigger to consider |
 |---|---|
 | PHP/Laravel/Node lifecycle | Repeated demand for runtime support checks |
-| Anthropic/Gemini lifecycle | Reliable permitted sources and user demand |
+| Anthropic/Gemini lifecycle adapters | OpenAI adapter remains reliable and the official list schemas are verified |
+| Source-code model discovery | Manifest and environment discovery are in use, and a project still needs a warning because no model variable is set. Run source discovery before the warning |
+| Since.dev fallback | A project needs a supplement for fields official APIs do not return; stays off unless enabled |
 | Snyk CLI/API adapter | Existing customers request it and access/latency is acceptable |
 | PHPStan/Larastan or SARIF import | Users already run these and want one findings view |
 | Native Laravel checks | Users request specific high-value Enlightn-style checks |

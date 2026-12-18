@@ -10,6 +10,7 @@ use StackScout\Engine\Diagnostic;
 use StackScout\Engine\Report;
 use StackScout\Engine\ReportedCheck;
 use StackScout\Findings\Finding;
+use StackScout\Findings\Observation;
 use StackScout\Storage\StorageFailure;
 
 final class RenderJsonReport
@@ -61,6 +62,7 @@ final class RenderJsonReport
                 'include_dev' => $check->coverage->includeDev,
             ],
             'diagnostics' => array_map(fn (Diagnostic $diagnostic): array => $this->diagnostic($diagnostic, $verbose), $check->diagnostics),
+            'observations' => array_map($this->observation(...), $check->observations),
         ];
     }
 
@@ -107,6 +109,7 @@ final class RenderJsonReport
                 'score' => $finding->evidence->score,
                 'vector' => $finding->evidence->vector,
                 'affected_versions' => $finding->evidence->affectedVersions,
+                ...($finding->evidence->datePrecision === null ? [] : ['date_precision' => $finding->evidence->datePrecision]),
             ],
             'source' => [
                 'name' => $finding->source->name,
@@ -121,6 +124,29 @@ final class RenderJsonReport
             'observed_at' => $this->date($finding->observedAt),
             'deadline' => $this->date($finding->deadline),
             'freshness' => $finding->freshness->value,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function observation(Observation $observation): array
+    {
+        return [
+            'kind' => $observation->kind,
+            'provider' => $observation->provider,
+            'model_id' => $observation->modelId,
+            'platform' => $observation->platform,
+            'status' => $observation->status,
+            'retirement_date' => $observation->retirementDate,
+            'date_precision' => $observation->datePrecision,
+            'owner' => $observation->owner,
+            'listed' => $observation->listed,
+            'source' => [
+                'name' => $observation->source->name,
+                'url' => $observation->source->url,
+            ],
+            ...($observation->replacement === null ? [] : ['replacement' => $observation->replacement]),
         ];
     }
 

@@ -18,12 +18,23 @@ final readonly class Evidence
         public ?string $score = null,
         public ?string $vector = null,
         public ?string $affectedVersions = null,
+        ?string $datePrecision = null,
     ) {
         $this->requireOptionalText($advisoryId, 'Advisory id');
         $this->requireOptionalText($sourceSeverity, 'Source severity');
         $this->requireOptionalText($score, 'Score');
         $this->requireOptionalText($vector, 'Vector');
         $this->requireOptionalText($affectedVersions, 'Affected versions');
+
+        if ($datePrecision === 'date') {
+            $datePrecision = 'confirmed';
+        }
+
+        if ($datePrecision !== null && ! in_array($datePrecision, ['confirmed', 'tentative', 'earliest', 'unknown'], true)) {
+            throw new InvalidArgumentException('Date precision must be confirmed, tentative, earliest, or unknown.');
+        }
+
+        $this->datePrecision = $datePrecision;
         $this->aliases = $this->strings($aliases, 'Alias', 'Aliases');
     }
 
@@ -31,6 +42,8 @@ final readonly class Evidence
      * @var list<string>
      */
     public array $aliases;
+
+    public ?string $datePrecision;
 
     /**
      * @param  array<mixed>  $values

@@ -266,7 +266,7 @@ final class ParseProjectConfiguration
                 throw new InvalidConfiguration($path.': Mapping keys must be strings.');
             }
 
-            if (preg_match('/secret|password|token|api[-_]?key|credential/i', $key) === 1) {
+            if ($key !== 'credentials' && preg_match('/secret|password|token|api[-_]?key|credential/i', $key) === 1) {
                 throw new InvalidConfiguration($path.'.'.$key.': Configuration must not contain secrets.');
             }
 

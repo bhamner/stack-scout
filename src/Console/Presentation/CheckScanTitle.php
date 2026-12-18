@@ -11,6 +11,7 @@ final class CheckScanTitle
         return match ($checkId) {
             'security.composer' => 'Composer scan',
             'security.npm' => 'npm scan',
+            'lifecycle.models' => 'AI lifecycle',
             default => $checkId,
         };
     }

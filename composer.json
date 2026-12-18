@@ -1,6 +1,6 @@
 {
     "name": "bhamner/stack-scout",
-    "description": "Local-first application health check CLI. Composer and npm audit providers report locked dependency advisories.",
+    "description": "Local-first application health check CLI. Composer and npm audits report locked advisories, and official provider APIs supply AI model lifecycle metadata.",
     "type": "library",
     "license": "MIT",
     "homepage": "https://github.com/bhamner/stack-scout",
@@ -8,6 +8,7 @@
         "php": ">=8.3",
         "composer/semver": "^3.4",
         "symfony/console": "^7.4",
+        "symfony/http-client": "^7.4",
         "symfony/yaml": "^7.4"
     },
     "require-dev": {

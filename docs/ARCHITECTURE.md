@@ -143,12 +143,19 @@ checks:
     enabled: true
     interval: 24h
     timeout: 15s
+    invalidate_on: [composer.json, package.json]
     options:
-      warn_before_days: 90
+      providers: [openai]          # optional; omit to contact only provider-specific packages
+      credentials:
+        openai: env:OPENAI_API_KEY # example reference; the variable name is not required
       models:
-        - provider: openai
-          endpoint: public-api
-          model: example-model-id  # illustrative; replace with actual ID
+        openai: [env:OPENAI_MODEL] # optional; added to the registry's default model variables
+      packages: []                  # optional additive package entries; they cannot replace a bundled package
+      registry_refresh: 7d          # optional; how often a downloaded integration registry is refreshed
+      thresholds:                    # optional; confirmed shutdown windows, in days
+        critical_days: 7
+        high_days: 30
+        medium_days: 90
 
   custom.project:
     provider: custom-command
@@ -160,7 +167,7 @@ checks:
       argv: [php, scripts/project-health.php]
 ```
 
-Example is a full illustrative config; initialize only detected/checkable integrations and omit the model provider until a real model is declared. `scope`: all or direct; `include_dev`: boolean. If a provider cannot establish a requested scope reliably it reports incomplete coverage instead of quietly narrowing it. Custom commands start disabled. Provider-specific options are validated by that adapter. `interval`: positive integer and unit s/m/h/d, or string `always` or `manual`. Numeric intervals are elapsed duration, not wall-clock time. First execution occurs automatically unless manual; manual checks do not count toward required coverage until explicitly forced and are reported skipped otherwise.
+Example is a full illustrative config. Initialize security checks when their manifests exist. Initialize `lifecycle.models` only when a recognized AI package is declared. `init` does not write credential references. `scope`: all or direct; `include_dev`: boolean. The lifecycle check does not use those security options. A credential value is an `env:VARIABLE_NAME` reference. The variable name is chosen by the project. The secret is read at execution and is not stored. The fingerprint includes a hash of that secret for each monitored provider, so a changed credential misses the cache without recording the secret. If a provider cannot establish a requested scope reliably it reports incomplete coverage instead of quietly narrowing it. Custom commands start disabled. Provider-specific options are validated by that adapter. `interval`: positive integer and unit s/m/h/d, or string `always` or `manual`. Numeric intervals are elapsed duration, not wall-clock time. First execution occurs automatically unless manual; manual checks do not count toward required coverage until explicitly forced and are reported skipped otherwise.
 
 Inputs declared by a provider are mandatory fingerprint inputs and cannot be disabled by config; `invalidate_on` adds literal relative file paths. Missing paths are fingerprinted with a missing sentinel. Provider configuration and scope are also part of the fingerprint. Check ID identifies a configured instance; provider ID identifies its adapter.
 
@@ -197,7 +204,7 @@ interface Clock
 - `CheckRecord`: latest successful complete snapshot and latest attempt (including partial results/error), input fingerprint, provider revision, observed timestamp and retry-after. Partial results do not erase unresolved last-known complete findings.
 - `Finding`: stable ID derived from provider/category/advisory or rule and normalized resource identity (not severity/message/time); affected version lives separately. For a dependency present in multiple versions, include a stable version/location discriminator sufficient to prevent collisions. Use source advisory IDs or CVE/GHSA aliases if available; do not deduplicate unrelated issues. Cross-provider deduplication is deferred.
 - `Severity`: unknown, info, low, medium, high, critical. Unknown is not sortable as low. Keep source severity and score/vector when provided; no invented CVSS or mapping from unvalidated text.
-- `Category`: vulnerability, abandoned_dependency, model_lifecycle, custom (extendable schema). A finding includes resource type, name, ecosystem/provider, version/model/scope where known, title, evidence, source and optional remediation/deadline.
+- `Category`: vulnerability, abandoned_dependency, model_lifecycle, ai_integration, custom (extendable schema). `ai_integration` records a recognized package or an UNCONFIGURED warning. `model_lifecycle` is a matched model whose provider supplied a status or shutdown date. A finding includes resource type, name, ecosystem/provider, version/model/scope where known, title, evidence, source and optional remediation/deadline.
 - `Report`: immutable assembled view with schema version, check states, findings including freshness, coverage summary and policy result.
 
 A normalized finding example (all identifiers/versions fictional):
@@ -262,7 +269,7 @@ Separate the last execution outcome from report freshness:
 | not_checked | Applicable but no previous attempt; status cannot assert health. |
 | skipped | Disabled, inapplicable or manual not requested, with explicit reason. |
 
-An old fingerprint is always labeled unverified for current inputs. Results from a failed/partial attempt may appear with provenance even if the overall check is unavailable. Report coverage flags determine CI gates, not a generic health score. Compute future retirement proximity from dates at display time so deadlines advance correctly even when the record is cached.
+An old fingerprint is always labeled unverified for current inputs. Results from a failed/partial attempt may appear with provenance even if the overall check is unavailable. Report coverage flags determine CI gates, not a generic health score. Model lifecycle severity and days remaining are recalculated from the stored shutdown date, status, and date precision when the report is assembled, before policy evaluation. A cached catalog does not keep an old countdown or an old severity.
 
 ### Filesystem
 
@@ -270,7 +277,19 @@ An old fingerprint is always labeled unverified for current inputs. Results from
 <project>/.stack-scout/
     cache/v1/<sha256-of-check-id>.json
     locks/<sha256-of-check-id>.lock
+    lifecycle/v1/<provider>.json
 ```
+
+The lifecycle directory is a project-local catalog cache. It stores normalized observations, the source name and URL, the retrieval time, and a hash of the credential. It does not store the credential. A different credential hash is a miss. A catalog younger than 24 hours is reused even when the check runs again.
+
+The AI integration registry is separate and shared by every project for the user:
+
+```text
+$STACK_SCOUT_HOME/ai-integrations.json
+$STACK_SCOUT_HOME/ai-integrations.meta.json
+```
+
+`STACK_SCOUT_HOME` defaults to `$XDG_CONFIG_HOME/stack-scout` or `~/.config/stack-scout`. The bundled registry is used when no valid download exists, including while the process is offline. A download replaces those files only after schema validation, using a lock and an atomic rename. A rejected or failed download leaves the last valid file in place.
 
 Gitignore the directory; do not commit findings. Use schema validation, temp file in same directory + atomic rename, restrictive permissions where supported, bounded file size and sanitized errors. Do not follow cache symlinks or write outside project cache directory. Bad/corrupt/unsupported cache is a miss with diagnostic, never a clean bill of health. Status is read-only. Cache read/write or lock errors must be explicit; fail on fatal unsafe storage configuration. Use a test clock, not sleeps; handle wall-clock reversal and exact TTL boundaries.
 
@@ -288,15 +307,51 @@ Use supported npm audit JSON on a lockfile, e.g. `npm audit --json` (verify supp
 
 ### 7.3 Model lifecycle
 
-This is lifecycle intelligence, not checking whether an API call happens to return a model. Start with explicit `provider + endpoint/scope + model ID` declarations; no model inference, no credentials and no source grep in MVP.
+Official provider APIs are the lifecycle source. Stack Scout does not depend on Since.dev or another commercial lifecycle platform. Since.dev may be added later as an optional fallback that is disabled unless a project enables it. This slice does not call it.
 
-- Normalize authoritative notices into `model_id`, scope, state (deprecated/retired/available only when supported by affirmative evidence/unknown), announced date, retirement date, date precision (exact/date-only/earliest/unknown), replacement(s), source URL and fetched/verified time.
-- Separate fetch/parsing behind a lifecycle source contract; only enable supported live sources after verifying source access/terms, fixture shape and reliable coverage. Prefer an official structured feed if available; otherwise a narrowly validated documented parser or permitted checked-in snapshot with expiry. A static fixture is test data, never a live monitoring substitute.
-- Start with official OpenAI deprecation notices. Additional Anthropic/Gemini adapters deferred until their independent endpoint-specific schedules have been validated.
-- A missing notice is not evidence that a model is still supported; if affirmative catalog/coverage evidence is absent, report unknown with explicit limitation. Unknown model/scope, source structure change, failed fetch or expired snapshot must not report a clean result. Date-only deadlines are evaluated consistently in UTC; document provider timezones when stated. Never invent dates, replacement or alias transitions.
-- Suggested severity: retired or firmly scheduled date reached = critical; confirmed retirement within 30 days = high; within configured warning window (default 90 days) = medium; announced retirement beyond window or date unknown = info or medium (unknown date requires action). Earliest-possible date is a planning warning, not proof of retirement; unknown coverage is separately incomplete.
-- Upcoming deadlines/unknown coverage are visible in human output even with critical-only report policy; retirement guidance links directly to the notice. Do not claim different cloud/reseller deployments follow the same schedule.
-- Apply time-derived severity during report assembly, not solely when fetching. A cached known retirement cannot remain low forever.
+Discovery order is package detection, provider association, then model identification. It reads root `composer.json` (`require`, `require-dev`) and `package.json` (`dependencies`, `devDependencies`, `optionalDependencies`). It does not read peer dependencies, lockfiles, or source code. It does not bootstrap the application or execute configuration. Package presence is evidence of a potential integration, not proof that a provider or model is used.
+
+Recognized packages and model variables live in a versioned JSON registry, `resources/registries/ai-integrations.json`, schema version 1. The document is declarative. It names providers, display names, Composer and npm packages, official or community origin, and model variable conventions. It does not contain commands, authentication endpoints, or provider adapter behavior. Source URLs are derived in code from the package name. The OpenAI adapter URL stays in the OpenAI source. A downloaded registry cannot change either one. The parser rejects an unknown field, an unsupported schema version, a malformed document, and a body larger than 256 KiB.
+
+`stack-scout registry list`, `status`, `update`, and `reset` read that registry. `update` fetches `https://raw.githubusercontent.com/bhamner/stack-scout/main/resources/registries/ai-integrations.json`. The URL is fixed in code. `update` sends `If-None-Match` when a cached ETag exists. `--offline` does not fetch. The first copy is downloaded by `registry update`. A later check refreshes a downloaded copy when it is older than `registry_refresh`, which defaults to seven days. That refresh runs only while the check executes. A cache hit does not fetch the registry. Fingerprints include a hash of the effective registry, so a changed registry misses the check cache on the next run. With no valid download, discovery uses the bundled file.
+
+`options.packages` adds project packages. A name that already exists in the loaded registry is rejected. `options.models` adds variable names to the registry defaults and can name more than one variable per provider. A single value may also list comma-separated model ids. The bundled defaults are `OPENAI_MODEL`, `ANTHROPIC_MODEL`, and `GEMINI_MODEL`. A new provider id can be recognized for discovery. A lifecycle request is sent only when an implemented adapter exists for that provider.
+
+Model values come from the process environment, which wins, and otherwise from assignments in the project's `.env` file. Only recognized or explicitly configured names are read. The file is not executed, and its raw contents are not stored. Empty and whitespace values are missing. A value that looks like an API secret is not treated as a model id and is not displayed. The cache fingerprint includes a hash of the accepted model ids and, for each monitored provider, a hash of the credential or `missing` when no secret is available. A model change or a credential change refreshes the check. The rest of `.env` is not hashed, and the secret itself is not a fingerprint input.
+
+A provider-specific package or an explicit provider with no model id produces one nonblocking `model_unconfigured` warning for that provider. Duplicate packages for the same provider share that warning. The warning names the package and provider, explains that lifecycle monitoring is not currently possible, shows the recommended variable with a placeholder, and tells the developer to reference that variable in the application's own AI configuration. Stack Scout does not edit `.env` or application source. A multi-provider package does not select every provider it can target. If none of its model variables identify a model, one warning says so. If one variable does, only that provider is monitored. An explicit `options.providers` entry can select a provider without a package. Projects with neither a recognized package, an explicit provider, nor an explicit model mapping skip the check. No lifecycle request is sent unless a model id was identified. Source-code discovery is a later mechanism and, once it exists, runs before this warning.
+
+No credential is required to discover packages or model variables. A lifecycle request for an identified model needs an explicit `env:VARIABLE_NAME` credential reference. The variable name is not prescribed. Empty, missing, or unusable credential values are `credentials_missing` and no request is sent. That limitation is separate from `model_unconfigured`. A rejected credential is `authentication_failed`. A listed model with no shutdown date is `lifecycle_metadata_missing`. A configured model absent from the list is `lifecycle_model_unlisted`. Those states are distinct from network failure, a malformed document, and a successful list. Secrets are not written to logs, cache, findings, diagnostics, or JSON. Fingerprints store the credential reference, a hash of the model ids, and a hash of each monitored provider's secret. The secret is not stored. Option keys that look like secrets (`token`, `password`, `api_key`, `credential`) are rejected. The exact key `credentials` is the map of credential references. A value that is not `env:VARIABLE_NAME` is rejected, and the rejection does not repeat the value.
+
+The lifecycle source contract is provider-independent: a source identifies its provider and returns normalized observations or a typed failure. The OpenAI source is `GET https://api.openai.com/v1/models` with a bearer credential. That call lists models. It is not an inference request. Redirects are not followed. The normalized observation keeps the model id, platform id `openai-api`, owner (`owned_by`), lifecycle status, shutdown date, date precision, an optional replacement, and the source URL. OpenAI `shutdown_date` is a confirmed calendar date. The observation contract also accepts `tentative` and `earliest` precision for a provider that publishes those distinctions. A present OpenAI date means the shutdown is announced (`deprecated`) while the model is still listed. Null or omitted means the date was not announced: status stays `unknown`. That is not proof the model is active, and it is not recorded as deprecated. A model absent from the list is not recorded as retired. Status `retired` is reserved for an explicit provider statement. A confirmed shutdown date that is already past is a passed schedule, not a confirmed retirement, while the model remains listed. The OpenAI list does not include replacements or models that are no longer available, so the adapter does not invent a replacement. A `has_more` page is incomplete and is not treated as the full catalog. Checked-in JSON files are fixtures, not a live feed.
+
+A successful list is stored in the project lifecycle cache with its source and retrieval time. The next check reuses that catalog for 24 hours and does not call the provider again, including when the manifest or model id changes. A failed refresh keeps the stored catalog, reports that the catalog is stale and includes its retrieval date, and does not treat the stored rows as proof that a model is active. Authentication, network, timeout, and malformed responses with no stored catalog are unavailable, preserve any last complete snapshot, and use the normal failure cooldown. A missing credential does not read or write the catalog.
+
+A successful discovery, a configuration warning, a missing credential, a reused catalog, or a successful OpenAI list is a complete check so the 24-hour check cache applies. Each identified model that appears in the catalog becomes one `model_lifecycle` finding. The finding carries the provider, model id, discovery variable, lifecycle status, shutdown date, days remaining, date precision, and source. A replacement is included only when the observation has one. An absent model stays `lifecycle_model_unlisted` and does not become a finding. A missing date stays informational, or medium when the provider explicitly says the model is deprecated. Observations are limited to the identified models.
+
+Confirmed shutdown severity uses `options.thresholds`, which default to 7, 30, and 90 days: a passed confirmed date or a date within 7 days is critical, within 30 is high, within 90 is medium, and later is low. A tentative date is one step lower. An earliest-possible date is not a deadline: it stays informational until that date has passed, then low, unless the model is also explicitly deprecated, which stays medium. Confirmed retirement is critical. Those severities are recalculated from the cached finding at report time, so a warm check changes the countdown and the exit code without another HTTP request. Reporting and enforcement thresholds are unchanged. Under the default critical gate, only a critical model finding fails the command. An UNCONFIGURED warning stays informational. Missing credentials for an identified OpenAI model are complete and cached, with `credentials_missing`, because discovery must succeed without a secret. When a model finding covers a provider, the package MONITORED line is omitted. Do not claim that another cloud or reseller follows the OpenAI API schedule. Optional third-party lifecycle sources stay disabled.
+
+Verified package mappings (indexes checked 2026-12-17):
+
+| Package | Registry | Kind | Origin | Providers |
+|---|---|---|---|---|
+| `openai-php/client` | Composer | provider | community | OpenAI |
+| `openai-php/laravel` | Composer | provider | community | OpenAI |
+| `anthropic-ai/sdk` | Composer | provider | official | Anthropic |
+| `google-gemini-php/client` | Composer | provider | community | Gemini |
+| `google-gemini-php/laravel` | Composer | provider | community | Gemini |
+| `laravel/ai` | Composer | multi-provider | official | OpenAI, Anthropic, Gemini, plus others not monitored |
+| `prism-php/prism` | Composer | multi-provider | community | OpenAI, Anthropic, Gemini, plus others not monitored |
+| `openai` | npm | provider | official | OpenAI |
+| `@anthropic-ai/sdk` | npm | provider | official | Anthropic |
+| `@google/genai` | npm | provider | official | Gemini |
+| `@google/generative-ai` | npm | provider | official legacy | Gemini |
+| `@ai-sdk/openai` | npm | provider | official Vercel | OpenAI |
+| `@ai-sdk/anthropic` | npm | provider | official Vercel | Anthropic |
+| `@ai-sdk/google` | npm | provider | official Vercel | Gemini |
+| `ai` | npm | multi-provider | official Vercel | OpenAI, Anthropic, Gemini, plus others not monitored |
+
+Names match the registry exactly. `ai` is only the npm package of that name.
 
 ### 7.4 Custom commands
 
@@ -314,7 +369,8 @@ Primary technical references (verify when implementing):
 - npm audit: https://docs.npmjs.com/cli/audit/
 - npm lockfiles: https://docs.npmjs.com/cli/configuring-npm/package-lock-json/
 - OSV API and data terms: https://google.github.io/osv.dev/api/ and https://google.github.io/osv.dev/data/
-- OpenAI deprecations: https://developers.openai.com/api/docs/deprecations
+- OpenAI model list: https://developers.openai.com/api/reference/resources/models/methods/list/
+- OpenAI deprecations (documentation supplement; not parsed in this slice): https://developers.openai.com/api/docs/deprecations
 
 If a source cannot reliably supply required data, record the limitation, leave the live provider unavailable/disabled and stop before claiming that milestone complete. Do not substitute brittle Snyk HTML scraping or fabricated data. Snyk CLI/API remains optional future integration subject to licensing, API access and performance evaluation.
 
@@ -348,7 +404,7 @@ JSON report shape (fields illustrated, not actual output):
 }
 ```
 
-JSON includes all normalized findings, including below the human report threshold, and any coverage issues; stable ordering by check ID and finding ID with deterministic timestamps in tests. Human output is presentation-only: vulnerabilities group by check and package with severity counts; default and quiet respect `report_on` while JSON keeps the full list. Verbose mode expands advisories and safe diagnostics. Product principle: collect comprehensively, report selectively. Known severity threshold is ordinal info < low < medium < high < critical; unknown gets its own visible warning and is nonblocking by severity alone (incomplete coverage policy may gate an unclassifiable required result). Upcoming model deadlines and abandonment notices remain visible even when their severity is below report_on. Policy can use `fail_on: none` to disable severity gates, but coverage rules remain independent. No generic aggregate score in v0.1.
+JSON includes all normalized findings, including below the human report threshold, and any coverage issues; stable ordering by check ID and finding ID with deterministic timestamps in tests. A lifecycle check adds `observations` on that check. Each observation is a normalized model record from an official API. An empty list means no catalog was retrieved. Integration findings use category `ai_integration`; `evidence.aliases` lists the recognized provider ids. Human output is presentation-only: vulnerabilities group by check and package with severity counts; default and quiet respect `report_on` while JSON keeps the full list. Verbose mode expands advisories and safe diagnostics. Product principle: collect comprehensively, report selectively. Known severity threshold is ordinal info < low < medium < high < critical; unknown gets its own visible warning and is nonblocking by severity alone (incomplete coverage policy may gate an unclassifiable required result). Upcoming model deadlines and abandonment notices remain visible even when their severity is below report_on. Policy can use `fail_on: none` to disable severity gates, but coverage rules remain independent. No generic aggregate score in v0.1.
 
 ## 9. Testing and engineering standards
 

@@ -65,7 +65,8 @@ it('renders scan status before findings and a footer when clean', function () {
         ->and($text)->toContain('✓ Composer scan')
         ->and($text)->toContain('Cached · 4h ago')
         ->and($text)->not->toContain('REQUIRES ATTENTION')
-        ->and($text)->toContain('0 blocking advisories')
+        ->and($text)->toContain('0 blocking findings')
+        ->and($text)->not->toContain('Use --transitive')
         ->and($text)->toContain('EXIT 0')
         ->and($text)->not->toContain('security.composer');
 });
@@ -193,7 +194,9 @@ it('shows cache age and coverage failures on scan lines', function () {
     expect($text)->toContain('Composer scan')
         ->and($text)->toContain('Cached · 4h ago')
         ->and($text)->toContain('coverage incomplete')
-        ->and($text)->toContain('partial_response');
+        ->and($text)->toContain('Coverage is incomplete.')
+        ->and($text)->not->toContain('partial_response')
+        ->and(renderReport($report, verbose: true))->toContain('partial_response: Coverage is incomplete.');
 });
 
 it('surfaces unavailable provider state', function () {
@@ -211,7 +214,8 @@ it('surfaces unavailable provider state', function () {
     $quiet = renderReport($report, quiet: true);
 
     expect($quiet)->toContain('Unavailable')
-        ->and($quiet)->toContain('composer_output_invalid');
+        ->and($quiet)->toContain('Composer audit output did not match a supported result.')
+        ->and($quiet)->not->toContain('composer_output_invalid');
 });
 
 it('keeps prominent abandonment visible at low reporting thresholds', function () {
@@ -231,5 +235,31 @@ it('keeps prominent abandonment visible at low reporting thresholds', function (
 
     expect($text)->toContain('REQUIRES ATTENTION')
         ->and($text)->toContain($abandoned->title)
-        ->and($text)->toContain($abandoned->resource->name);
+        ->and($text)->toContain($abandoned->resource->name)
+        ->and($text)->toContain('Use --transitive or --verbose for details.');
+});
+
+it('shortens routine lifecycle coverage and hides the diagnostic code', function () {
+    $report = textReport(
+        [],
+        [
+            textCheck('lifecycle.models', ReportState::Fresh, diagnostics: [
+                new Diagnostic(
+                    'lifecycle_coverage_limited',
+                    'The OpenAI model list contains currently available models only. A missing model is not retirement, and a missing shutdown date is not proof the model is active. Replacements are not included.',
+                ),
+            ]),
+        ],
+        new ReportSummary(1, 1, 0, 0, 0),
+    );
+
+    $text = renderReport($report);
+    $verbose = renderReport($report, verbose: true);
+
+    expect($text)->toContain('Coverage is the current OpenAI model list.')
+        ->and($text)->not->toContain('lifecycle_coverage_limited')
+        ->and($text)->not->toContain('Replacements are not included.')
+        ->and($text)->toContain('1 scan executed')
+        ->and($text)->not->toContain('Use --transitive')
+        ->and($verbose)->toContain('lifecycle_coverage_limited: The OpenAI model list contains currently available models only.');
 });

@@ -63,7 +63,7 @@ Initial design partner: the founder. Actual adoption by other developers and wil
 | P06 | Severity policies | Report and failure thresholds are separate. Unknown severity remains visible and is not silently classified as low. |
 | P07 | Composer security and abandonment | Resolve locked versions and report findings through a supported structured provider. Show direct/transitive and dev/prod scope where known. |
 | P08 | npm security | Use exact lockfile dependency information and supported npm audit JSON. Missing or unsupported lockfiles produce an incomplete result, not guessed versions. |
-| P09 | AI model lifecycle | Explicitly declared provider/model/endpoint scope is matched to authoritative lifecycle records; show deprecation and retirement dates and documented replacements when known. OpenAI first; additional providers after validation. |
+| P09 | AI model lifecycle | Recognized AI packages are evidence of a potential integration. Recognized model environment variables identify the models to monitor. Official provider APIs are the lifecycle source. OpenAI's model list is first. A detected package without a model identifier produces a nonblocking configuration warning and no provider request. |
 | P10 | Custom check integration | Run an explicitly enabled command using safe argv/process execution; accept validated JSON findings. |
 | P11 | Outputs | Human, quiet and deterministic versioned JSON formats; documented exit codes and no progress chatter in JSON stdout. |
 | P12 | Developer workflow | Integrate with Cursor rules, local test commands and CI, without IDE plugins or mandatory MCP. |
@@ -99,8 +99,11 @@ Illustrative output (fictional dependency/model details):
 ```text
 CRITICAL  composer:example/http-client@1.2.0
           Advisory EXAMPLE-001; update to a verified compatible fixed release
-WARNING   openai:example-model — retirement in 45 days
-          Source: provider notice; replacement example-model-v2
+
+AI INTEGRATIONS
+[COMPOSER] openai-php/client                         UNCONFIGURED
+  OpenAI
+  openai-php/client maps to OpenAI. Model lifecycle monitoring is not currently possible. Set OPENAI_MODEL=gpt-4o. Reference OPENAI_MODEL in the application's AI configuration.
 
 4 applicable checks · 0 refreshed · 4 cached · 0 network requests
 ```
@@ -136,8 +139,8 @@ Use `stack-scout check --ci --format=json`. CI fails on configured blocking find
 - SaaS dashboard, user accounts, payment processing, remote monitoring or monitoring when no command is run.
 - Laravel application bootstrapping, hosted services, Redis Streams, databases or queues.
 - Recreating Enlightn's entire analyzer catalog or building an in-house security research database.
-- AI-powered code scanning, automatic patching, AI inference, repository access or GitHub App permissions.
-- Automatic model discovery from arbitrary source code, live model inference calls, universal API surveillance, cloud-specific lifecycle detection beyond explicitly supported scope.
+- AI-powered code scanning, automatic patching, paid AI inference, repository access or GitHub App permissions.
+- Full source-code scanning, application bootstrapping, or execution of application configuration to discover models. Discovery reads manifest package names, then recognized or configured model variables from the process environment and a local `.env` file. Source-code discovery, once added, runs before a configuration warning. A commercial lifecycle platform such as Since.dev is not required and is not a dependency. Official provider APIs are the lifecycle source. Since.dev may later be an optional fallback that stays disabled unless a project turns it on.
 - Mandatory Snyk CLI/API or scraping Snyk's HTML. Optional Snyk integration is a later provider after confirming access/terms and demand.
 - Full plugin marketplace, SARIF, MCP, monorepo orchestration, additional package managers or enterprise compliance features.
 
@@ -146,7 +149,7 @@ Use `stack-scout check --ci --format=json`. CI fails on configured blocking find
 ### Validate the CLI before hosting anything
 
 1. Replace the existing criticals script in at least two representative projects, with permission if they are not personal projects.
-2. Implement the previously planned model lifecycle check and test announced, retired, unknown and unavailable scenarios.
+2. Discover AI integrations from manifests, then from recognized model variables. Test a configured model, a missing variable, announced shutdown dates, missing dates, missing credentials, and failed requests. A missing variable is a nonblocking configuration warning. An announced shutdown date produces a retirement finding. A missing model or a missing date does not.
 3. Compare results against original tooling using fixtures and authorized real projects; explain discrepancies rather than assuming matching vulnerability databases.
 4. Track actual warm runtime, fresh runtime, network calls, missed known advisories, false positives and user effort.
 5. Ask 5–10 independent developers to try the CLI on real projects and provide concrete feedback. Focus on repeat usage, setup friction, and whether it eliminates scripts or maintenance surprises.
@@ -162,7 +165,8 @@ A hosted service could monitor declared dependency inventories for new findings 
 
 - License is MIT. The source repository is [bhamner/stack-scout](https://github.com/bhamner/stack-scout). Packagist publication stays deferred until the release gate.
 - Choose and verify actual upstream provider data access, severity coverage, attribution, automated access and redistribution terms before enabling production adapters.
-- Determine how many AI providers are feasible to maintain after shipping OpenAI support.
+- Official AI provider APIs are the primary lifecycle source. Stack Scout does not depend on Since.dev or another commercial lifecycle intelligence platform.
+- OpenAI's model list is the first lifecycle adapter. Anthropic and Gemini stay in the integration registry until their own official adapters exist. The registry is a versioned JSON document that can be updated without a package release. Since.dev remains a possible later fallback and defaults to off.
 - Compare practical CLI workflow with relevant competitors before claiming unique differentiation.
 - Validate supported runtime/tool versions, benchmark environment and packaging against actual installations.
 

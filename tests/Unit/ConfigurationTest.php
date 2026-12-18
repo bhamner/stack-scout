@@ -83,6 +83,7 @@ it('rejects malformed configuration', function (string $yaml, string $message) {
     'huge timeout' => [str_replace('timeout: 30s', 'timeout: 25h', validConfiguration()), 'too large'],
     'escaped path' => [str_replace('composer.json', '../composer.json', validConfiguration()), 'project-relative'],
     'secret option' => [str_replace('scope: direct', "scope: direct\n      token: hidden", validConfiguration()), 'secrets'],
+    'singular credential option' => [str_replace('scope: direct', "scope: direct\n      credential: hidden", validConfiguration()), 'secrets'],
     'unknown severity' => [str_replace('report_on: critical', 'report_on: unknown', validConfiguration()), 'report_on'],
     'report none' => [str_replace('report_on: critical', 'report_on: none', validConfiguration()), 'report_on'],
 ]);
@@ -119,6 +120,17 @@ it('reads a configuration file inside the project root', function () {
         unlink($root.'/stack-scout.yaml');
         rmdir($root);
     }
+});
+
+it('keeps an environment credential reference in configuration', function () {
+    $yaml = str_replace(
+        'scope: direct',
+        "scope: direct\n      credentials:\n        openai: env:PROJECT_OPENAI_TOKEN",
+        validConfiguration(),
+    );
+    $check = (new ParseProjectConfiguration)->parse($yaml)->checks['example.synthetic'];
+
+    expect($check->options['credentials'])->toBe(['openai' => 'env:PROJECT_OPENAI_TOKEN']);
 });
 
 it('reports a missing configuration file', function () {

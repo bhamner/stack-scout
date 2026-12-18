@@ -25,7 +25,11 @@ These are out of scope:
 
 - A vulnerability in an application that Stack Scout scans
 - An advisory that Composer or npm already reports for a dependency of some other project
-- A flaw in PHP, Composer, npm, or their registries
+- A flaw in PHP, Composer, npm, an AI provider API, or their registries
+
+AI lifecycle checks read dependency names from the root manifest and recognized model variables from the process environment and the project's `.env` file. They do not upload source code, execute configuration, or store the raw `.env` file. A configured credential reference is sent only to that provider's official model-list endpoint, and the secret is not written to the cache, the report, or logs. The check fingerprint and the project lifecycle catalog each store a hash of the credential, so a different credential misses both caches and does not reuse another account's model list. Unrelated environment values are not read.
+
+The AI integration registry is declarative JSON. Stack Scout does not execute commands or code from a registry document, and a downloaded registry cannot change authentication endpoints or provider adapters. A document that is malformed, uses an unsupported schema, contains an unknown field, or exceeds the size limit is rejected. The previous valid registry stays in use. The download URL is fixed to the Stack Scout repository and is not taken from project configuration.
 
 Report those to the project that owns them.
 

@@ -7,6 +7,7 @@ namespace StackScout\Engine;
 use DateTimeImmutable;
 use InvalidArgumentException;
 use StackScout\Findings\Finding;
+use StackScout\Findings\Observation;
 use StackScout\Findings\Source;
 use StackScout\Findings\UtcInstant;
 
@@ -15,6 +16,7 @@ final readonly class CheckResult
     /**
      * @param  array<mixed>  $findings
      * @param  array<mixed>  $diagnostics
+     * @param  array<mixed>  $observations
      */
     public function __construct(
         public Completeness $completeness,
@@ -23,6 +25,7 @@ final readonly class CheckResult
         array $diagnostics,
         public Source $source,
         ?DateTimeImmutable $retryAfter = null,
+        array $observations = [],
     ) {
         if (($completeness === Completeness::Complete) !== $coverage->complete) {
             throw new InvalidArgumentException('Complete coverage is required for a complete result and forbidden otherwise.');
@@ -30,6 +33,7 @@ final readonly class CheckResult
 
         $this->findings = $this->validatedFindings($findings);
         $this->diagnostics = $this->validatedDiagnostics($diagnostics);
+        $this->observations = $this->validatedObservations($observations);
         $this->retryAfter = $retryAfter === null ? null : UtcInstant::normalize($retryAfter);
     }
 
@@ -44,6 +48,11 @@ final readonly class CheckResult
      * @var list<Diagnostic>
      */
     public array $diagnostics;
+
+    /**
+     * @var list<Observation>
+     */
+    public array $observations;
 
     public function isClean(): bool
     {
@@ -91,6 +100,29 @@ final readonly class CheckResult
             }
 
             $validated[] = $diagnostic;
+        }
+
+        return $validated;
+    }
+
+    /**
+     * @param  array<mixed>  $observations
+     * @return list<Observation>
+     */
+    private function validatedObservations(array $observations): array
+    {
+        if (! array_is_list($observations)) {
+            throw new InvalidArgumentException('Observations must be a list.');
+        }
+
+        $validated = [];
+
+        foreach ($observations as $observation) {
+            if (! $observation instanceof Observation) {
+                throw new InvalidArgumentException('Observations must contain observations.');
+            }
+
+            $validated[] = $observation;
         }
 
         return $validated;

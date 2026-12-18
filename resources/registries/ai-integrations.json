@@ -1,0 +1,135 @@
+{
+    "schema_version": 1,
+    "version": "2026.12.17",
+    "providers": [
+        {
+            "id": "openai",
+            "name": "OpenAI",
+            "model_variables": ["OPENAI_MODEL"],
+            "model_example": "gpt-4o"
+        },
+        {
+            "id": "anthropic",
+            "name": "Anthropic",
+            "model_variables": ["ANTHROPIC_MODEL"],
+            "model_example": "claude-sonnet-4-5"
+        },
+        {
+            "id": "gemini",
+            "name": "Gemini",
+            "model_variables": ["GEMINI_MODEL"],
+            "model_example": "gemini-2.5-pro"
+        }
+    ],
+    "packages": [
+        {
+            "ecosystem": "composer",
+            "name": "openai-php/client",
+            "kind": "provider",
+            "origin": "community",
+            "providers": ["openai"]
+        },
+        {
+            "ecosystem": "composer",
+            "name": "openai-php/laravel",
+            "kind": "provider",
+            "origin": "community",
+            "providers": ["openai"]
+        },
+        {
+            "ecosystem": "composer",
+            "name": "anthropic-ai/sdk",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["anthropic"]
+        },
+        {
+            "ecosystem": "composer",
+            "name": "google-gemini-php/client",
+            "kind": "provider",
+            "origin": "community",
+            "providers": ["gemini"]
+        },
+        {
+            "ecosystem": "composer",
+            "name": "google-gemini-php/laravel",
+            "kind": "provider",
+            "origin": "community",
+            "providers": ["gemini"]
+        },
+        {
+            "ecosystem": "composer",
+            "name": "laravel/ai",
+            "kind": "multi_provider",
+            "origin": "official",
+            "providers": ["openai", "anthropic", "gemini"],
+            "additional_providers": true
+        },
+        {
+            "ecosystem": "composer",
+            "name": "prism-php/prism",
+            "kind": "multi_provider",
+            "origin": "community",
+            "providers": ["openai", "anthropic", "gemini"],
+            "additional_providers": true
+        },
+        {
+            "ecosystem": "npm",
+            "name": "openai",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["openai"]
+        },
+        {
+            "ecosystem": "npm",
+            "name": "@anthropic-ai/sdk",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["anthropic"]
+        },
+        {
+            "ecosystem": "npm",
+            "name": "@google/genai",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["gemini"]
+        },
+        {
+            "ecosystem": "npm",
+            "name": "@google/generative-ai",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["gemini"],
+            "legacy": true
+        },
+        {
+            "ecosystem": "npm",
+            "name": "@ai-sdk/openai",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["openai"]
+        },
+        {
+            "ecosystem": "npm",
+            "name": "@ai-sdk/anthropic",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["anthropic"]
+        },
+        {
+            "ecosystem": "npm",
+            "name": "@ai-sdk/google",
+            "kind": "provider",
+            "origin": "official",
+            "providers": ["gemini"]
+        },
+        {
+            "ecosystem": "npm",
+            "name": "ai",
+            "kind": "multi_provider",
+            "origin": "official",
+            "providers": ["openai", "anthropic", "gemini"],
+            "additional_providers": true
+        }
+    ]
+}

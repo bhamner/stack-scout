@@ -108,7 +108,7 @@ UNCLASSIFIED SEVERITY
 
 ────────────────────────────────────────────────────────────────────────────────────────────────────
 
-1 blocking advisory                                                                           EXIT 1
+1 blocking finding                                                                            EXIT 1
 1 lower-severity advisory omitted
 2 cached checks · 0 scans executed
 Use --transitive or --verbose for details.
