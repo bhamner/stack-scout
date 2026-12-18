@@ -51,7 +51,8 @@ it('enables the composer provider without overwriting an existing configuration'
             ->and($yaml)->toContain('scope: all')
             ->and($yaml)->toContain('include_dev: true')
             ->and($yaml)->not->toContain('npm-audit')
-            ->and($yaml)->not->toContain('model-lifecycle');
+            ->and($yaml)->toContain('provider: model-lifecycle')
+            ->and($created['stdout'])->toContain('lifecycle.models');
     } finally {
         removeScout($root);
     }
@@ -82,7 +83,9 @@ it('enables the npm provider for an npm project and both providers when both eco
             ->and($npmYaml)->toContain('scope: all')
             ->and($npmYaml)->toContain('include_dev: true')
             ->and($npmYaml)->not->toContain('composer-audit')
+            ->and($npmYaml)->toContain('provider: model-lifecycle')
             ->and($bothInit['stdout'])->toContain('Enabled security.composer, security.npm')
+            ->and($bothYaml)->toContain('provider: model-lifecycle')
             ->and($bothYaml)->toContain('composer-audit')
             ->and($bothYaml)->toContain('npm-audit');
     } finally {

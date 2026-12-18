@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace StackScout\Console\Presentation;
 
+use StackScout\Findings\Category;
 use StackScout\Findings\Finding;
 use StackScout\Findings\ResourceType;
 
@@ -15,6 +16,10 @@ final class EcosystemPresentationLabel
             $provider = $finding->resource->ecosystem ?? 'model';
 
             return '['.strtoupper($provider).']';
+        }
+
+        if ($finding->category === Category::AiIntegration && $finding->evidence->aliases !== []) {
+            return '['.strtoupper($finding->evidence->aliases[0]).']';
         }
 
         return $this->forCheck($finding->checkId, $finding->resource->ecosystem);

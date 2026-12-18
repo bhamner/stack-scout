@@ -234,7 +234,7 @@ final class RenderTextReport
         $lines = [];
 
         foreach ($report->checks as $check) {
-            if ($quiet && ! $this->organize->checkNeedsAttention($check, true)) {
+            if ($quiet && $check->id !== 'lifecycle.models' && ! $this->organize->checkNeedsAttention($check, true)) {
                 continue;
             }
 
@@ -246,6 +246,10 @@ final class RenderTextReport
 
     private function scanLine(ReportedCheck $check, Report $report, bool $verbose): string
     {
+        if ($check->id === 'lifecycle.models') {
+            return $this->lifecycleScanLine($check, $report, $verbose);
+        }
+
         $title = CheckScanTitle::forCheckId($check->id);
         $failed = $this->scanFailed($check);
         $icon = $failed ? $this->markup->scanFailedIcon() : $this->markup->scanOkIcon();
@@ -283,6 +287,100 @@ final class RenderTextReport
         }
 
         return false;
+    }
+
+    private function lifecycleScanLine(ReportedCheck $check, Report $report, bool $verbose): string
+    {
+        $outcome = $this->lifecycleOutcome($check);
+        $icon = match ($outcome) {
+            'checked' => $this->markup->scanOkIcon(),
+            'unavailable' => $this->markup->scanFailedIcon(),
+            default => $this->markup->tag('muted', '–'),
+        };
+        $left = $icon.' '.CheckScanTitle::forCheckId($check->id);
+        $line = AlignMarkupLine::pair($left, $this->lifecycleStatus($check, $report, $outcome), $this->contentWidth);
+
+        if ($verbose) {
+            foreach ($check->diagnostics as $diagnostic) {
+                $line .= "\n".$this->diagnosticLine($diagnostic, true);
+            }
+        } else {
+            foreach ($check->diagnostics as $diagnostic) {
+                if (in_array($diagnostic->code, ['ai_sdk_absent', 'model_unconfigured'], true)) {
+                    continue;
+                }
+
+                $line .= "\n".$this->diagnosticLine($diagnostic, false);
+            }
+        }
+
+        if (! $check->coverageComplete && $outcome !== 'disabled') {
+            $line .= "\n".$this->markup->indent(2, $this->markup->tag('warning', 'coverage incomplete'));
+        }
+
+        return $line;
+    }
+
+    private function lifecycleOutcome(ReportedCheck $check): string
+    {
+        $codes = [];
+
+        foreach ($check->diagnostics as $diagnostic) {
+            $codes[$diagnostic->code] = true;
+        }
+
+        if ($check->state === ReportState::Skipped && isset($codes['disabled'])) {
+            return 'disabled';
+        }
+
+        if ($check->state === ReportState::Unavailable || $check->state === ReportState::NotChecked) {
+            return 'unavailable';
+        }
+
+        if (isset($codes['credentials_missing'])) {
+            return 'credentials';
+        }
+
+        if (isset($codes['lifecycle_source_unavailable']) && $check->observations === []) {
+            return 'unavailable';
+        }
+
+        if (isset($codes['model_unconfigured']) && $check->observations === []) {
+            return 'unconfigured';
+        }
+
+        if (isset($codes['ai_sdk_absent'])) {
+            return 'absent';
+        }
+
+        return 'checked';
+    }
+
+    private function lifecycleStatus(ReportedCheck $check, Report $report, string $outcome): string
+    {
+        $label = match ($outcome) {
+            'disabled' => 'Disabled',
+            'unavailable' => 'Unavailable',
+            'credentials' => 'Credentials missing',
+            'unconfigured' => 'Unconfigured',
+            'absent' => 'No AI SDK',
+            default => 'Checked',
+        };
+
+        if (! in_array($check->state, [ReportState::Fresh, ReportState::Cached, ReportState::Stale], true)) {
+            return $this->markup->tag($outcome === 'unavailable' ? 'check-failed' : 'muted', $label);
+        }
+
+        $freshness = match ($check->state) {
+            ReportState::Fresh => 'Fresh',
+            ReportState::Cached => 'Cached',
+            default => 'Stale',
+        };
+        $age = $this->referenceAgeSeconds($check, $report->generatedAt);
+        $ago = $age === null ? '' : ' · '.FormatElapsedSeconds::formatAgo($age);
+        $style = $outcome === 'checked' && $check->state === ReportState::Fresh ? 'success' : 'muted';
+
+        return $this->markup->tag($style, $label.' · '.$freshness.$ago);
     }
 
     private function scanStatusLabel(ReportedCheck $check, Report $report): string
@@ -755,12 +853,18 @@ final class RenderTextReport
         $findings = $this->integrationFindings($report);
         $infoModels = $this->infoModelFindings($report);
         $observations = $this->uncoveredObservations($report);
+        $absent = $this->absentDiscoveryLine($report);
 
-        if ($findings === [] && $infoModels === [] && $observations === []) {
+        if ($findings === [] && $infoModels === [] && $observations === [] && $absent === null) {
             return [];
         }
 
         $lines = [$this->markup->sectionTitle('AI INTEGRATIONS'), ''];
+
+        if ($absent !== null && $findings === []) {
+            $lines[] = $this->escapePlain($absent);
+            $lines[] = '';
+        }
 
         foreach ($findings as $finding) {
             $left = $this->markup->ecosystemPrefix((new EcosystemPresentationLabel)->forFinding($finding)).' '.$this->markup->tag('package', $finding->resource->name);
@@ -894,6 +998,23 @@ final class RenderTextReport
         return $observations;
     }
 
+    private function absentDiscoveryLine(Report $report): ?string
+    {
+        foreach ($report->checks as $check) {
+            if ($check->id !== 'lifecycle.models') {
+                continue;
+            }
+
+            foreach ($check->diagnostics as $diagnostic) {
+                if ($diagnostic->code === 'ai_sdk_absent') {
+                    return $diagnostic->message;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private function integrationStatus(Finding $finding): string
     {
         return match ($finding->evidence->sourceSeverity) {
@@ -921,9 +1042,12 @@ final class RenderTextReport
         $parts = [];
 
         foreach ($findings as $finding) {
-            if ($finding->evidence->sourceSeverity === 'unconfigured' && $finding->remediation?->summary !== null) {
-                $parts[] = $finding->remediation->summary;
+            if ($finding->evidence->sourceSeverity !== 'unconfigured') {
+                continue;
             }
+
+            $label = (new EcosystemPresentationLabel)->forFinding($finding);
+            $parts[] = $label.' '.$finding->resource->name.' UNCONFIGURED'.($finding->remediation?->summary === null ? '' : ' '.$finding->remediation->summary);
         }
 
         foreach ($diagnostics as $diagnostic) {

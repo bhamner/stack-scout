@@ -77,19 +77,95 @@ function lifecycleCodes(array $report): array
     return $codes;
 }
 
-it('skips a project without an AI integration and does not call a provider', function () {
+it('records local discovery when no recognized AI SDK is present', function () {
     $root = lifecycleRoot();
     file_put_contents($root.'/composer.json', json_encode(['require' => ['laravel/framework' => '^13.0']], JSON_THROW_ON_ERROR));
     file_put_contents($root.'/stack-scout.yaml', lifecycleConfig());
+    $http = new ScriptedHttpTransport([new HttpExchange(200, lifecycleBody('models-valid.json'))]);
+    $application = lifecycleApp($http);
+
+    try {
+        $result = runScout($application, 'check', $root, ['--format' => 'json']);
+        $cached = runScout($application, 'check', $root, ['--format' => 'json']);
+        $text = runScout($application, 'check', $root);
+
+        expect($result['exit'])->toBe(0)
+            ->and($result['json']['checks'][0]['state'])->toBe('fresh')
+            ->and($result['json']['summary']['executed'])->toBe(1)
+            ->and($result['json']['findings'])->toBe([])
+            ->and(lifecycleCodes($result['json']))->toContain('ai_sdk_absent')
+            ->and($cached['json']['checks'][0]['state'])->toBe('cached')
+            ->and($cached['json']['summary']['executed'])->toBe(0)
+            ->and($text['raw'])->toContain('AI INTEGRATIONS')
+            ->and($text['raw'])->toContain('No AI SDK')
+            ->and($text['raw'])->toContain('No recognized AI SDK was found. Manifest discovery did not contact a provider.')
+            ->and($text['raw'])->not->toContain('✓ AI lifecycle')
+            ->and($http->requests)->toBe([]);
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('runs lifecycle discovery for an older configuration that never declared the check', function () {
+    $root = lifecycleRoot();
+    $yaml = <<<'YAML'
+version: 1
+policy:
+  report_on: critical
+  fail_on: critical
+  incomplete: warn
+  ci_incomplete: fail
+checks: {}
+YAML;
+    file_put_contents($root.'/composer.json', "{}\n");
+    file_put_contents($root.'/stack-scout.yaml', $yaml);
     $http = new ScriptedHttpTransport([new HttpExchange(200, lifecycleBody('models-valid.json'))]);
 
     try {
         $result = runScout(lifecycleApp($http), 'check', $root, ['--format' => 'json']);
 
         expect($result['exit'])->toBe(0)
-            ->and($result['json']['checks'][0]['state'])->toBe('skipped')
-            ->and($result['json']['summary']['executed'])->toBe(0)
-            ->and($result['json']['findings'])->toBe([])
+            ->and($result['json']['checks'][0]['id'])->toBe('lifecycle.models')
+            ->and(lifecycleCodes($result['json']))->toContain('ai_sdk_absent')
+            ->and(file_get_contents($root.'/stack-scout.yaml'))->toBe($yaml)
+            ->and($http->requests)->toBe([]);
+    } finally {
+        removeScout($root);
+    }
+});
+
+it('leaves an explicitly disabled lifecycle check disabled', function () {
+    $root = lifecycleRoot();
+    file_put_contents($root.'/composer.json', json_encode(['require' => ['openai-php/client' => '^0.22']], JSON_THROW_ON_ERROR));
+    file_put_contents($root.'/stack-scout.yaml', <<<'YAML'
+version: 1
+policy:
+  report_on: critical
+  fail_on: critical
+  incomplete: warn
+  ci_incomplete: fail
+checks:
+  lifecycle.models:
+    provider: model-lifecycle
+    enabled: false
+    interval: 24h
+    timeout: 15s
+YAML);
+    $http = new ScriptedHttpTransport([new HttpExchange(200, lifecycleBody('models-valid.json'))]);
+
+    try {
+        $result = runScout(lifecycleApp($http, [
+            'OPENAI_API_KEY' => 'sk-test-stack-scout-secret',
+            'OPENAI_MODEL' => 'gpt-4o',
+        ]), 'check', $root);
+        $json = runScout(lifecycleApp($http, [
+            'OPENAI_API_KEY' => 'sk-test-stack-scout-secret',
+            'OPENAI_MODEL' => 'gpt-4o',
+        ]), 'check', $root, ['--format' => 'json']);
+
+        expect($result['raw'])->toContain('Disabled')
+            ->and($json['json']['checks'][0]['state'])->toBe('skipped')
+            ->and($json['json']['summary']['executed'])->toBe(0)
             ->and($http->requests)->toBe([]);
     } finally {
         removeScout($root);

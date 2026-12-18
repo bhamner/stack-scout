@@ -4,7 +4,7 @@ Stack Scout is a local-first application health check CLI. It runs the checks th
 
 **Collect comprehensively. Report selectively.** Scans normalize every finding; human output respects `policy.report_on`, groups advisories by package, and keeps JSON complete for tooling.
 
-`init` writes `stack-scout.yaml`. When `composer.json` or `composer.lock` is present, it enables `security.composer`. When `package.json`, `package-lock.json`, or `npm-shrinkwrap.json` is present, it enables `security.npm`. When `composer.json` or `package.json` names a recognized AI package, it enables `lifecycle.models`. Each check caches a complete result for 24 hours. A successful run is not a guarantee that the application is secure.
+`init` writes `stack-scout.yaml`. When `composer.json` or `composer.lock` is present, it enables `security.composer`. When `package.json`, `package-lock.json`, or `npm-shrinkwrap.json` is present, it enables `security.npm`. When `composer.json` or `package.json` is present, it enables `lifecycle.models`. A configuration written before that check existed still runs it: Stack Scout supplies the default unless `lifecycle.models` is already present, including when it is set to `enabled: false`. Each check caches a complete result for 24 hours. A successful security run is not a guarantee that the application is secure, and local AI discovery is not provider verification.
 
 Add `.stack-scout/` to `.gitignore`. `init` prints that reminder and does not edit the ignore file for you. `init` does not overwrite an existing `stack-scout.yaml`.
 
@@ -265,7 +265,9 @@ This is not a Snyk scan. Advisories come from the npm registry's copy of the Git
 
 ## AI model lifecycle
 
-`init` adds this check when `composer.json` or `package.json` declares a recognized AI package. It does not write a credential.
+`init` adds this check when `composer.json` or `package.json` exists. It does not wait for a recognized SDK, and it does not write a credential. If an older `stack-scout.yaml` has no `lifecycle.models` entry, `check` and `status` run the default anyway. They do not rewrite the file. Set `enabled: false` on that check to turn it off.
+
+The scan line stays next to the Composer and npm lines. `No AI SDK` means manifest discovery finished and did not contact a provider. `Unconfigured` means an SDK is present and no model id was found. `Checked` means a model was compared with provider lifecycle data. `Credentials missing`, `Unavailable`, `Cached`, and `Disabled` are separate. A green check is used only after lifecycle metadata was checked. The AI INTEGRATIONS section stays visible when discovery finds nothing actionable.
 
 ```yaml
 checks:

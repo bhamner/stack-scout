@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StackScout\Engine;
 
 use InvalidArgumentException;
+use StackScout\Configuration\IncludeDefaultChecks;
 use StackScout\Configuration\InvalidConfiguration;
 use StackScout\Configuration\ParseProjectConfiguration;
 use StackScout\Contracts\Clock;
@@ -21,7 +22,10 @@ final class RunConfiguredChecks
 
     public function execute(string $projectRoot, RunRequest $request): Report
     {
-        $configuration = (new ParseProjectConfiguration)->parseFile($projectRoot);
+        $configuration = (new IncludeDefaultChecks)->apply(
+            (new ParseProjectConfiguration)->parseFile($projectRoot),
+            $this->providers,
+        );
         $this->providers->assertConfigured($configuration);
 
         try {

@@ -81,33 +81,7 @@ final class ModelLifecycleProvider implements CheckProvider
 
     public function applicability(CheckContext $context): Applicability
     {
-        try {
-            $options = ModelLifecycleOptions::from($context->definition->options);
-        } catch (InvalidArgumentException) {
-            return Applicability::applicable();
-        }
-
-        if ($options->providers !== [] || $options->models !== [] || $options->packages !== []) {
-            return Applicability::applicable();
-        }
-
-        try {
-            $registry = $options->apply($this->registries->current()->registry);
-        } catch (RegistryRejected) {
-            return Applicability::applicable();
-        }
-
-        $discovery = $this->discovery->discover($context->projectRoot, $registry);
-
-        if (! $discovery->readable || $discovery->integrations !== []) {
-            return Applicability::applicable();
-        }
-
-        $reason = $this->manifestPresent($context->projectRoot)
-            ? 'No recognized AI integration was found.'
-            : 'No composer.json or package.json file is present.';
-
-        return Applicability::inapplicable($reason);
+        return Applicability::applicable();
     }
 
     public function inputs(CheckContext $context): array
@@ -171,10 +145,6 @@ final class ModelLifecycleProvider implements CheckProvider
         }
 
         try {
-            if (! $context->offline) {
-                $this->registries->refresh($context->now, false, false, $options->registryRefreshSeconds);
-            }
-
             $registry = $options->apply($this->registries->current()->registry);
         } catch (RegistryRejected) {
             return $this->unavailable([new Diagnostic('registry_invalid', 'AI integration registry could not be loaded.')]);
@@ -199,11 +169,50 @@ final class ModelLifecycleProvider implements CheckProvider
         $monitored = $configuration->monitoredProviders();
 
         if ($monitored === []) {
+            if ($discovery->integrations === [] && $configuration->unconfiguredProviders === [] && $configuration->multiWithoutModel === []) {
+                $diagnostics[] = new Diagnostic(
+                    'ai_sdk_absent',
+                    'No recognized AI SDK was found. Manifest discovery did not contact a provider.',
+                );
+            }
+
             return $this->complete($findings, $this->order($diagnostics), [], null);
         }
 
         if ($context->offline) {
             return $this->unavailable([new Diagnostic('offline', 'AI lifecycle checks do not run offline.')], $findings);
+        }
+
+        try {
+            $this->registries->refresh($context->now, false, false, $options->registryRefreshSeconds);
+            $refreshed = $options->apply($this->registries->current()->registry);
+        } catch (RegistryRejected) {
+            return $this->unavailable([new Diagnostic('registry_invalid', 'AI integration registry could not be loaded.')], $findings);
+        }
+
+        if ($refreshed->contentHash() !== $registry->contentHash()) {
+            $registry = $refreshed;
+            $discovery = $this->discovery->discover($context->projectRoot, $registry);
+
+            if (! $discovery->readable || $discovery->failure !== null) {
+                $failure = $discovery->failure ?? new Diagnostic('project_file_invalid', 'AI manifests could not be read.');
+
+                return $this->unavailable([$failure]);
+            }
+
+            $configuration = $this->models->discover($context->projectRoot, $discovery, $options, $registry);
+
+            if ($configuration->failure !== null) {
+                return $this->unavailable([$configuration->failure]);
+            }
+
+            $findings = $this->findings->build($context->definition->id, $configuration, $options, $context->now, $registry);
+            $diagnostics = $this->findings->diagnostics($configuration, $options, $registry);
+            $monitored = $configuration->monitoredProviders();
+
+            if ($monitored === []) {
+                return $this->complete($findings, $this->order($diagnostics), [], null);
+            }
         }
 
         $sources = [];
@@ -514,19 +523,6 @@ final class ModelLifecycleProvider implements CheckProvider
             new Source(self::ID),
             $retryAfter,
         );
-    }
-
-    private function manifestPresent(string $root): bool
-    {
-        foreach (['composer.json', 'package.json'] as $name) {
-            $path = $root.DIRECTORY_SEPARATOR.$name;
-
-            if (file_exists($path) || is_link($path)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private function redact(?string $secret, string $value): string

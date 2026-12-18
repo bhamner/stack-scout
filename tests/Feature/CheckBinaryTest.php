@@ -40,12 +40,12 @@ it('checks an initialized project without enabling an unimplemented provider', f
 
         expect($init['exit'])->toBe(0)
             ->and($check['exit'])->toBe(0)
-            ->and($check['stdout'])->toContain('No checks are configured.')
+            ->and($check['stdout'])->toContain('No AI SDK')
+            ->and($check['stdout'])->toContain('AI INTEGRATIONS')
             ->and($check['stderr'])->toBe('')
             ->and($status['exit'])->toBe(0)
-            ->and(is_dir($root.'/.stack-scout'))->toBeFalse();
+            ->and($status['stdout'])->toContain('No AI SDK');
     } finally {
-        unlink($root.'/stack-scout.yaml');
-        rmdir($root);
+        removeScout($root);
     }
 });

@@ -28,13 +28,7 @@ final class ModelLifecycleTemplate implements ProjectCheckTemplate
 
     public function matches(string $projectRoot, array $manifests): bool
     {
-        if (array_intersect($this->manifestNames(), $manifests) === []) {
-            return false;
-        }
-
-        $discovery = (new DiscoverAiIntegrations)->discover($projectRoot);
-
-        return $discovery->readable && $discovery->integrations !== [];
+        return array_intersect($this->manifestNames(), $manifests) !== [];
     }
 
     public function definition(): CheckDefinition

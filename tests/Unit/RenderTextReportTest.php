@@ -239,6 +239,55 @@ it('keeps prominent abandonment visible at low reporting thresholds', function (
         ->and($text)->toContain('Use --transitive or --verbose for details.');
 });
 
+it('shows lifecycle status without treating local discovery as provider verification', function () {
+    $absent = textReport(
+        [],
+        [textCheck('lifecycle.models', ReportState::Fresh, diagnostics: [
+            new Diagnostic('ai_sdk_absent', 'No recognized AI SDK was found. Manifest discovery did not contact a provider.'),
+        ])],
+        new ReportSummary(1, 1, 0, 0, 0),
+    );
+    $unconfigured = textReport(
+        [],
+        [textCheck('lifecycle.models', ReportState::Cached, diagnostics: [
+            new Diagnostic('model_unconfigured', 'Set OPENAI_MODEL before monitoring can start.'),
+        ])],
+        new ReportSummary(1, 0, 1, 0, 0),
+    );
+    $credentials = textReport(
+        [],
+        [textCheck('lifecycle.models', ReportState::Fresh, diagnostics: [
+            new Diagnostic('credentials_missing', 'OpenAI lifecycle data was not requested because no credential is configured.'),
+        ])],
+        new ReportSummary(1, 1, 0, 0, 0),
+    );
+    $disabled = textReport(
+        [],
+        [textCheck('lifecycle.models', ReportState::Skipped, diagnostics: [
+            new Diagnostic('disabled', 'This check is disabled.'),
+        ])],
+        new ReportSummary(1, 0, 0, 0, 0),
+    );
+
+    $absentText = renderReport($absent);
+    $unconfiguredText = renderReport($unconfigured);
+    $credentialsText = renderReport($credentials);
+    $disabledText = renderReport($disabled);
+
+    expect($absentText)->toContain('AI lifecycle')
+        ->and($absentText)->toContain('No AI SDK · Fresh')
+        ->and($absentText)->toContain('AI INTEGRATIONS')
+        ->and($absentText)->toContain('did not contact a provider')
+        ->and($absentText)->not->toContain('✓ AI lifecycle')
+        ->and($absentText)->not->toContain('ai_sdk_absent')
+        ->and($unconfiguredText)->toContain('Unconfigured · Cached')
+        ->and($credentialsText)->toContain('Credentials missing · Fresh')
+        ->and($credentialsText)->toContain('no credential is configured')
+        ->and($credentialsText)->not->toContain('credentials_missing')
+        ->and($disabledText)->toContain('Disabled')
+        ->and($disabledText)->not->toContain('✓ AI lifecycle');
+});
+
 it('shortens routine lifecycle coverage and hides the diagnostic code', function () {
     $report = textReport(
         [],
